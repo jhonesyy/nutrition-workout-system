@@ -952,7 +952,7 @@ const recommendWorkouts = async (userId, forceRefresh = false) => {
 
     const exerciseName = normalize(exercise.name);
     const recoveryPattern =
-      /\b(smr|foam roll|foam rolling|self myofascial release|stretching|static stretch|mobility drill|standing pelvic tilt)\b/;
+      /\b(smr|foam roll|foam rolling|self myofascial release|stretching|static stretch|mobility drill|standing pelvic tilt|hug a ball)\b/;
 
     if (recoveryPattern.test(exerciseName)) {
       return false;
