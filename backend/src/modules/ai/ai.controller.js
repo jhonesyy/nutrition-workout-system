@@ -1,4 +1,4 @@
-const {
+﻿const {
   generateMealPlan,
   generateWorkoutPlan,
 } = require('../../services/aiRecommendationService');
@@ -10,6 +10,7 @@ const {
   getConversationHistory, 
   generateConversationId 
 } = require('../../services/aiChatService');
+const { success, error } = require('../../utils/response');
 
 // ======================
 // Helper: Build clean profile for AI
@@ -42,23 +43,27 @@ function buildUserProfile(profile, calculations = null) {
 }
 
 // ======================
-// POST /api/ai/meal-plan (EXISTING - PRESERVED)
+// POST /api/ai/meal-plan
 // ======================
 exports.generateMealPlan = async (req, res) => {
   try {
-    const userId = req.user.id || req.user.userId || req.user.user_id;
+    const userId = req.user.id;
     const profile = await userService.getProfile(userId);
-    if (!profile) return res.status(404).json({ success: false, message: 'User profile not found' });
+    if (!profile) return error(res, 'User profile not found', 404);
 
     let calculations = null;
-    try { calculations = await userService.calculateTDEE(userId); } catch (err) { console.warn('TDEE calculation failed:', err.message); }
+    try { 
+      calculations = await userService.calculateTDEE(userId); 
+    } catch (err) { 
+      console.warn('TDEE calculation failed:', err.message); 
+    }
 
     const userProfile = buildUserProfile(profile, calculations);
     const overrides = req.body || {};
     const finalProfile = { ...userProfile, ...overrides };
 
     if (!finalProfile.targetCalories && !finalProfile.tdee) {
-      return res.status(400).json({ success: false, message: 'Incomplete profile. Please update age, sex, height, weight, and activity level first.' });
+      return error(res, 'Incomplete profile. Please update age, sex, height, weight, and activity level first.', 400);
     }
 
     const mealRequest = typeof overrides.mealRequest === 'string'
@@ -66,68 +71,83 @@ exports.generateMealPlan = async (req, res) => {
       : '';
 
     if (mealRequest.length > 600) {
-      return res.status(400).json({
-        success: false,
-        message: 'Custom meal request must be 600 characters or fewer.'
-      });
+      return error(res, 'Custom meal request must be 600 characters or fewer.', 400);
     }
 
     const plan = await generateMealPlan(finalProfile, mealRequest);
 
     try {
       await pool.query(
-        `INSERT INTO generated_meal_plans (user_id, goal_type, goal_category, target_calories, protein_g, carbs_g, fat_g, allergens, plan_data, is_public)
+        `INSERT INTO generated_meal_plans 
+          (user_id, goal_type, goal_category, target_calories, protein_g, carbs_g, fat_g, allergens, plan_data, is_public)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
-        [userId, finalProfile.goal || null, finalProfile.goalCategory || null, plan.dailySummary?.targetCalories || finalProfile.targetCalories || null, plan.dailySummary?.protein_g || finalProfile.protein_g || null, plan.dailySummary?.carbs_g || finalProfile.carbs_g || null, plan.dailySummary?.fat_g || finalProfile.fat_g || null, finalProfile.allergens || [], JSON.stringify(plan), false]
+        [
+          userId,
+          finalProfile.goal || null,
+          finalProfile.goalCategory || null,
+          plan.dailySummary?.targetCalories || finalProfile.targetCalories || null,
+          plan.dailySummary?.protein_g || finalProfile.protein_g || null,
+          plan.dailySummary?.carbs_g || finalProfile.carbs_g || null,
+          plan.dailySummary?.fat_g || finalProfile.fat_g || null,
+          finalProfile.allergens || [],
+          JSON.stringify(plan),
+          false
+        ]
       );
-    } catch (saveError) { console.error('Failed to save meal plan:', saveError.message); }
+    } catch (saveError) { 
+      console.error('Failed to save meal plan:', saveError.message); 
+    }
 
-    res.json({ success: true, data: plan });
-  } catch (error) {
-    console.error('AI Meal Plan Error:', error.message);
-    res.status(500).json({ success: false, message: 'Failed to generate meal plan', error: error.message });
+    return success(res, plan, 'Meal plan generated successfully');
+  } catch (err) {
+    console.error('AI Meal Plan Error:', err.message);
+    return error(res, 'Failed to generate meal plan', 500, err.message);
   }
 };
 
 // ======================
-// POST /api/ai/workout-plan (EXISTING - PRESERVED)
+// POST /api/ai/workout-plan
 // ======================
 exports.generateWorkoutPlan = async (req, res) => {
   try {
-    const userId = req.user.id || req.user.userId || req.user.user_id;
+    const userId = req.user.id;
     const profile = await userService.getProfile(userId);
-    if (!profile) return res.status(404).json({ success: false, message: 'User profile not found' });
+    if (!profile) return error(res, 'User profile not found', 404);
 
     let calculations = null;
-    try { calculations = await userService.calculateTDEE(userId); } catch (err) { console.warn('TDEE calculation failed:', err.message); }
+    try { 
+      calculations = await userService.calculateTDEE(userId); 
+    } catch (err) { 
+      console.warn('TDEE calculation failed:', err.message); 
+    }
 
     const userProfile = buildUserProfile(profile, calculations);
     const overrides = req.body || {};
     const finalProfile = { ...userProfile, ...overrides };
 
     const plan = await generateWorkoutPlan(finalProfile);
-    res.json({ success: true, data: plan });
-  } catch (error) {
-    console.error('AI Workout Plan Error:', error.message);
-    res.status(500).json({ success: false, message: 'Failed to generate workout plan', error: error.message });
+    return success(res, plan, 'Workout plan generated successfully');
+  } catch (err) {
+    console.error('AI Workout Plan Error:', err.message);
+    return error(res, 'Failed to generate workout plan', 500, err.message);
   }
 };
 
 // ======================
-// POST /api/ai/chat (UPDATED FOR MULTI-AI + FULL PROFILE)
+// POST /api/ai/chat
 // ======================
 exports.chatWithAI = async (req, res) => {
   try {
-    const userId = req.user.id || req.user.userId || req.user.user_id;
+    const userId = req.user.id;
     const { message, conversation_id: providedConvId, provider } = req.body;
 
     if (!message || typeof message !== 'string' || message.trim().length === 0) {
-      return res.status(400).json({ success: false, message: 'Message is required' });
+      return error(res, 'Message is required', 400);
     }
 
     const conversationId = providedConvId || generateConversationId();
 
-    // 1. Get User Context (full profile so the personal AI knows the member)
+    // Build user context
     let userContext = { userId };
     try {
       const profile = await userService.getProfile(userId);
@@ -160,66 +180,61 @@ exports.chatWithAI = async (req, res) => {
       console.warn('Failed to fetch user profile for AI context:', err.message);
     }
 
-    // 2. Get recent history
     const history = await getConversationHistory(userId, conversationId, 6);
     const formattedHistory = history.map(row => ({ role: row.role, content: row.message }));
 
-    // 3. Save user message
     await saveConversation(userId, conversationId, 'user', message.trim());
 
-    // 4. Route to the correct AI provider via Orchestrator
     const aiResult = await aiOrchestrator.routeAIRequest(provider, message.trim(), formattedHistory, userContext);
 
     if (!aiResult.success) {
       throw new Error(aiResult.error || 'AI failed to generate a response');
     }
 
-    // 5. Save AI response
     await saveConversation(userId, conversationId, 'assistant', aiResult.response, { 
       model: aiResult.model, 
       provider: aiResult.provider,
       responseTimeMs: aiResult.responseTimeMs
     });
 
-    res.json({
-      success: true,
+    return success(res, {
       conversation_id: conversationId,
       response: aiResult.response,
       model: aiResult.model,
       provider: aiResult.provider
     });
 
-  } catch (error) {
-    console.error('AI Chat Error:', error.message);
-    res.status(500).json({ success: false, message: 'Failed to get AI response', error: error.message });
+  } catch (err) {
+    console.error('AI Chat Error:', err.message);
+    return error(res, 'Failed to get AI response', 500, err.message);
   }
 };
 
 // ======================
-// GET /api/ai/history/:conversation_id (EXISTING - PRESERVED)
+// GET /api/ai/history/:conversation_id
 // ======================
 exports.getHistory = async (req, res) => {
   try {
-    const userId = req.user.id || req.user.userId || req.user.user_id;
+    const userId = req.user.id;
     const { conversation_id } = req.params;
     const history = await getConversationHistory(userId, conversation_id, 50);
-    res.json({ success: true, data: history });
-  } catch (error) {
-    console.error('Get History Error:', error.message);
-    res.status(500).json({ success: false, message: 'Failed to retrieve history' });
+    return success(res, history);
+  } catch (err) {
+    console.error('Get History Error:', err.message);
+    return error(res, 'Failed to retrieve history', 500);
   }
 };
 
 // ======================
-// POST /api/ai/compare (NEW: MULTI-AI COMPARISON)
+// POST /api/ai/compare
 // ======================
 exports.compareAI = async (req, res) => {
   try {
-    const userId = req.user.id || req.user.userId || req.user.user_id;
+    const userId = req.user.id;
     const { message, conversation_id: providedConvId } = req.body;
 
     if (!message || typeof message !== 'string' || message.trim().length === 0) {
-      return res.status(400).json({ success: false, message: 'Message is required' });
+      return error(res, 'Message is required', 400);
     }
 
     const conversationId = providedConvId || generateConversationId();
@@ -252,7 +267,9 @@ exports.compareAI = async (req, res) => {
           fat_g: macros.fat_g ?? null,
         };
       }
-    } catch (err) { console.warn('Failed to fetch user profile:', err.message); }
+    } catch (err) { 
+      console.warn('Failed to fetch user profile:', err.message); 
+    }
 
     const history = await getConversationHistory(userId, conversationId, 4);
     const formattedHistory = history.map(row => ({ role: row.role, content: row.message }));
@@ -269,33 +286,32 @@ exports.compareAI = async (req, res) => {
       });
     }
 
-    res.json({
-      success: true,
+    return success(res, {
       conversation_id: conversationId,
-      results: results
+      results
     });
 
-  } catch (error) {
-    console.error('AI Compare Error:', error.message);
-    res.status(500).json({ success: false, message: 'Failed to compare AI providers', error: error.message });
+  } catch (err) {
+    console.error('AI Compare Error:', err.message);
+    return error(res, 'Failed to compare AI providers', 500, err.message);
   }
 };
 
 // ======================
-// GET /api/ai/admin/metrics (NEW: ADMIN ONLY)
+// GET /api/ai/admin/metrics
 // ======================
 exports.getAIMetrics = async (req, res) => {
   try {
     const metrics = await aiOrchestrator.getMetrics();
-    res.json({ success: true, data: metrics });
-  } catch (error) {
-    console.error('Get AI Metrics Error:', error.message);
-    res.status(500).json({ success: false, message: 'Failed to retrieve AI metrics' });
+    return success(res, metrics);
+  } catch (err) {
+    console.error('Get AI Metrics Error:', err.message);
+    return error(res, 'Failed to retrieve AI metrics', 500);
   }
 };
 
 // ======================
-// POST /api/ai/admin/config (NEW: ADMIN ONLY)
+// POST /api/ai/admin/config
 // ======================
 exports.updateAIConfig = async (req, res) => {
   try {
@@ -303,16 +319,16 @@ exports.updateAIConfig = async (req, res) => {
     
     const validProviders = ['custom', 'groq', 'gemini'];
     if (default_provider && !validProviders.includes(default_provider)) {
-      return res.status(400).json({ success: false, message: 'Invalid default provider' });
+      return error(res, 'Invalid default provider', 400);
     }
 
     if (enabled_providers) {
       if (!Array.isArray(enabled_providers)) {
-        return res.status(400).json({ success: false, message: 'enabled_providers must be an array' });
+        return error(res, 'enabled_providers must be an array', 400);
       }
       const invalid = enabled_providers.filter(p => !validProviders.includes(p));
       if (invalid.length > 0) {
-        return res.status(400).json({ success: false, message: `Invalid providers: ${invalid.join(', ')}` });
+        return error(res, 'Invalid providers: ' + invalid.join(', '), 400);
       }
     }
 
@@ -321,9 +337,9 @@ exports.updateAIConfig = async (req, res) => {
       enabled_providers ? enabled_providers.join(',') : 'custom,groq,gemini'
     );
 
-    res.json({ success: true, message: 'AI configuration updated successfully' });
-  } catch (error) {
-    console.error('Update AI Config Error:', error.message);
-    res.status(500).json({ success: false, message: 'Failed to update AI configuration' });
+    return success(res, null, 'AI configuration updated successfully');
+  } catch (err) {
+    console.error('Update AI Config Error:', err.message);
+    return error(res, 'Failed to update AI configuration', 500);
   }
 };
