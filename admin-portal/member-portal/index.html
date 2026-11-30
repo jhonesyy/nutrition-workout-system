@@ -1,23 +1,56 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#080d0a"><title>NutriFit | Member Access</title><link rel="stylesheet" href="style.css"></head>
-<body><main class="auth-wrap"><section class="auth-card">
-  <div class="page-kicker">House of Strength Gym</div><h1>NutriFit<span style="color:white">.</span></h1>
-  <p class="muted">Train with purpose. Eat with intention. Track every win.</p>
-  <div class="auth-tabs"><button class="btn" id="tabLogin" type="button">Log in</button><button class="btn secondary" id="tabRegister" type="button">Create account</button></div>
-  <form id="loginForm"><label for="loginEmail">Email address</label><input type="email" id="loginEmail" autocomplete="email" required placeholder="you@example.com"><label for="loginPassword">Password</label><input type="password" id="loginPassword" autocomplete="current-password" required minlength="6" placeholder="Your password"><button class="btn" type="submit" style="width:100%">Log in to NutriFit →</button><p class="msg" id="loginMsg" role="status"></p></form>
-  <form id="registerForm" hidden><label for="regName">Full name</label><input id="regName" required maxlength="120" autocomplete="name" placeholder="Your full name"><label for="regEmail">Email address</label><input type="email" id="regEmail" required autocomplete="email" placeholder="you@example.com"><label for="regPassword">Password</label><input type="password" id="regPassword" required minlength="8" autocomplete="new-password" placeholder="At least 8 characters">
-    <label for="regDob">Date of birth</label><input type="date" id="regDob" required>
-    <div class="auth-note">Age requirement: NutriFit is not intended for children under 13. You must be at least 13 years old to create an account.</div>
-    <label style="display:flex;align-items:flex-start;gap:10px;margin:16px 0"><input type="checkbox" id="regAgreement" required style="width:auto;min-height:auto;margin:3px 0 0"><span>I agree to the Terms of Use and Privacy Policy. I understand that fitness and nutrition guidance is informational and is not medical advice.</span></label>
-    <button class="btn" type="submit" style="width:100%">Create my account →</button><p class="msg" id="regMsg" role="status"></p>
-  </form>
-  <p class="small" style="margin-top:22px">Your data is used to personalize your experience. Keep your account credentials private. You can review privacy and account options in Settings.</p>
-</section></main>
-<script src="api.js"></script><script>
-if(getToken()&&getUser()) location.href='dashboard.html';
-const loginForm=document.getElementById('loginForm'),registerForm=document.getElementById('registerForm');
-function tab(which){const login=which==='login';loginForm.hidden=!login;registerForm.hidden=login;document.getElementById('tabLogin').classList.toggle('secondary',!login);document.getElementById('tabRegister').classList.toggle('secondary',login);}
-document.getElementById('tabLogin').onclick=()=>tab('login');document.getElementById('tabRegister').onclick=()=>tab('register');
-loginForm.onsubmit=async e=>{e.preventDefault();const m=document.getElementById('loginMsg');m.textContent='Signing in…';try{const d=await apiPost('/auth/login',{email:loginEmail.value.trim(),password:loginPassword.value});setSession(d.token,d.user);location.href='dashboard.html';}catch(err){m.className='msg err';m.textContent=err.message;}};
-registerForm.onsubmit=async e=>{e.preventDefault();const m=document.getElementById('regMsg');const dob=new Date(regDob.value+'T00:00:00');let age=new Date().getFullYear()-dob.getFullYear();const md=new Date().getMonth()-dob.getMonth();if(md<0||(md===0&&new Date().getDate()<dob.getDate()))age--;if(!Number.isFinite(dob.getTime())||age<13){m.className='msg err';m.textContent='You must be at least 13 years old to register.';return;}if(!regAgreement.checked){m.className='msg err';m.textContent='Please accept the user agreements to continue.';return;}try{await apiPost('/auth/register',{full_name:regName.value.trim(),email:regEmail.value.trim(),password:regPassword.value});m.className='msg ok';m.textContent='Account created. Please log in.';tab('login');}catch(err){m.className='msg err';m.textContent=err.message;}};
-</script></body></html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#080d0a">
+  <title>NutriFit | Member Access</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+  <main class="auth-wrap">
+    <section class="auth-card">
+      <div class="page-kicker">House of Strength Gym</div>
+      <h1>NutriFit<span style="color:white">.</span></h1>
+      <p class="muted">Train with purpose. Eat with intention. Track every win.</p>
+      <div class="auth-tabs"><button class="btn" id="tabLogin" type="button">Log in</button><button
+          class="btn secondary" id="tabRegister" type="button">Create account</button></div>
+      <form id="loginForm"><label for="loginEmail">Email address</label><input type="email" id="loginEmail"
+          autocomplete="email" required placeholder="you@example.com"><label for="loginPassword">Password</label><input
+          type="password" id="loginPassword" autocomplete="current-password" required minlength="6"
+          placeholder="Your password"><button class="btn" type="submit" style="width:100%">Log in to NutriFit →</button>
+        <p class="msg" id="loginMsg" role="status"></p>
+      </form>
+      <form id="registerForm" hidden><label for="regName">Full name</label><input id="regName" required maxlength="120"
+          autocomplete="name" placeholder="Your full name"><label for="regEmail">Email address</label><input
+          type="email" id="regEmail" required autocomplete="email" placeholder="you@example.com"><label
+          for="regPassword">Password</label><input type="password" id="regPassword" required minlength="8"
+          autocomplete="new-password" placeholder="At least 8 characters">
+        <label for="regDob">Date of birth</label><input type="date" id="regDob" required>
+        <div class="auth-note">Age requirement: NutriFit is not intended for children under 13. You must be at least 13
+          years old to create an account.</div>
+        <label style="display:flex;align-items:flex-start;gap:10px;margin:16px 0"><input type="checkbox"
+            id="regAgreement" required style="width:auto;min-height:auto;margin:3px 0 0"><span>I agree to the Terms of
+            Use and Privacy Policy. I understand that fitness and nutrition guidance is informational and is not medical
+            advice.</span></label>
+        <button class="btn" type="submit" style="width:100%">Create my account →</button>
+        <p class="msg" id="regMsg" role="status"></p>
+      </form>
+      <p class="small" style="margin-top:22px">Your data is used to personalize your experience. Keep your account
+        credentials private. You can review privacy and account options in Settings.</p>
+    </section>
+  </main>
+  <script src="api.js"></script>
+  <script>
+    if (getToken() && getUser()) location.href = 'dashboard.html';
+    const loginForm = document.getElementById('loginForm'), registerForm = document.getElementById('registerForm');
+    function tab(which) { const login = which === 'login'; loginForm.hidden = !login; registerForm.hidden = login; document.getElementById('tabLogin').classList.toggle('secondary', !login); document.getElementById('tabRegister').classList.toggle('secondary', login); }
+    document.getElementById('tabLogin').onclick = () => tab('login'); document.getElementById('tabRegister').onclick = () => tab('register');
+    loginForm.onsubmit = async e => { e.preventDefault(); const m = document.getElementById('loginMsg'); m.textContent = 'Signing in…'; try { const d = await apiPost('/auth/login', { email: loginEmail.value.trim(), password: loginPassword.value }); setSession(d.token, d.user); location.href = 'dashboard.html'; } catch (err) { m.className = 'msg err'; m.textContent = err.message; } };
+    registerForm.onsubmit = async e => { e.preventDefault(); const m = document.getElementById('regMsg'); const dob = new Date(regDob.value + 'T00:00:00'); let age = new Date().getFullYear() - dob.getFullYear(); const md = new Date().getMonth() - dob.getMonth(); if (md < 0 || (md === 0 && new Date().getDate() < dob.getDate())) age--; if (!Number.isFinite(dob.getTime()) || age < 13) { m.className = 'msg err'; m.textContent = 'You must be at least 13 years old to register.'; return; } if (!regAgreement.checked) { m.className = 'msg err'; m.textContent = 'Please accept the user agreements to continue.'; return; } try { await apiPost('/auth/register', { full_name: regName.value.trim(), email: regEmail.value.trim(), password: regPassword.value }); m.className = 'msg ok'; m.textContent = 'Account created. Please log in.'; tab('login'); } catch (err) { m.className = 'msg err'; m.textContent = err.message; } };
+  </script>
+</body>
+
+</html>

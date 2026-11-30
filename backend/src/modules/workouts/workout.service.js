@@ -1,4 +1,4 @@
-﻿
+
 const pool = require('../../config/db');
 
 // ======================
@@ -809,7 +809,7 @@ const getExerciseInstructions = (exercise) => {
 // ======================
 
 
-const recommendWorkouts = async (userId) => {
+const recommendWorkouts = async (userId, forceRefresh = false) => {
   // 1. Require completed assessment.
   const assessmentResult = await pool.query(
     `SELECT *
@@ -970,6 +970,7 @@ const recommendWorkouts = async (userId) => {
 
   const usedExerciseIds = new Set();
   const weeklyMuscleCounts = new Map();
+  const refreshRandomScores = new Map();
 
   // Supplemental muscle groups improve coverage when eligible.
   const supplementalGroups = {
@@ -1037,7 +1038,17 @@ const recommendWorkouts = async (userId) => {
       Number(exercise.id) + dayIndex * 7
     ) % 11;
 
-    score += candidateRotation / 100;
+    if (forceRefresh) {
+      const exerciseId = Number(exercise.id);
+
+      if (!refreshRandomScores.has(exerciseId)) {
+        refreshRandomScores.set(exerciseId, Math.random() * 4);
+      }
+
+      score += refreshRandomScores.get(exerciseId);
+    } else {
+      score += candidateRotation / 100;
+    }
 
     return score;
   };
@@ -1293,8 +1304,8 @@ const recommendWorkouts = async (userId) => {
 // WORKOUT PLAN
 // ======================
 
-const generateWorkoutPlan = async (userId) => {
-  return recommendWorkouts(userId);
+const generateWorkoutPlan = async (userId, forceRefresh = false) => {
+  return recommendWorkouts(userId, forceRefresh);
 };
 
 // ======================

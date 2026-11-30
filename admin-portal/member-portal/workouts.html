@@ -1,11 +1,502 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Workouts | NutriFit</title><link rel="stylesheet" href="style.css"></head><body><div class="app" id="app"><main class="main">
-<header class="topbar"><div><div class="page-kicker">Your training space</div><h1>Workouts</h1><p class="muted">A plan shaped around your goals and training history.</p></div><div id="userChip"></div></header>
-<section class="hero-panel"><div class="page-kicker">Consistency over perfection</div><h2 id="workoutGreeting">Ready to move?</h2><p class="muted">Review your plan, record completed sessions, and build momentum one workout at a time.</p><button class="btn" id="refreshPlan">Refresh my plan ↻</button></section>
-<section class="three-col"><article class="card stat-card"><div class="muted">Weekly sessions</div><div class="stat-value" id="weekCount">—</div><div class="small">Logged this week</div></article><article class="card stat-card"><div class="muted">Training goal</div><div class="stat-value" id="goalText" style="font-size:1.25rem">—</div><div class="small">From your fitness profile</div></article><article class="card stat-card"><div class="muted">Training days</div><div class="stat-value" id="daysText">—</div><div class="small">Recommended schedule</div></article></section>
-<div class="two-col"><section class="card"><div class="section-heading"><h2>Your workout plan</h2><span class="pill">Personalized</span></div><div id="planBox" class="muted">Loading your workout plan…</div></section><section class="card"><h2>Log a workout</h2><p class="muted">Record a completed session. Use realistic duration and notes.</p><form id="logForm"><label>Workout name</label><input id="workoutName" required placeholder="e.g. Upper body strength"><label>Duration (minutes)</label><input id="duration" type="number" min="1" max="360" required value="45"><label>Calories burned (optional estimate)</label><input id="calories" type="number" min="0" max="5000" placeholder="Optional"><label>Notes</label><textarea id="notes" rows="3" placeholder="How did the session feel?"></textarea><button class="btn" type="submit">Save workout</button><p class="msg" id="logMsg"></p></form></section></div>
-<section class="card"><div class="section-heading"><h2>Recent sessions</h2><a href="progress.html">View progress →</a></div><div id="historyBox" class="muted">Loading history…</div></section>
-</main></div><script src="api.js"></script><script src="nav.js"></script><script>
-bootShell('workouts.html');const $=id=>document.getElementById(id);const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-async function load(){try{const [plan,logs,profile]=await Promise.all([apiGet('/workouts/plan'),apiGet('/workouts/logs?limit=8'),apiGet('/users/profile')]);const p=profile.profile||profile;$('goalText').textContent=p.goal_type||'Set your goal';$('daysText').textContent=plan.daysPerWeek||plan.days_per_week||'—';const history=logs.history||logs.logs||[];$('weekCount').textContent=history.filter(x=>{const d=new Date(x.created_at||x.log_date||x.date);return (Date.now()-d.getTime())<7*86400000}).length;$('workoutGreeting').textContent=`Let's work toward ${p.goal_type||'your next goal'}.`;const days=plan.weekly_schedule||plan.days||plan.workouts||plan.plan||[];if(Array.isArray(days)&&days.length){$('planBox').innerHTML=days.map((d,i)=>`<div class="exercise-card"><div><h3>${esc(d.day||d.name||d.title||'Training day '+(i+1))}</h3><div class="small">${esc(d.focus||d.description||d.muscle_group||'Personalized training')}</div>${Array.isArray(d.exercises)?d.exercises.map(x=>`<div class="list-row"><span>${esc(x.name||x.exercise_name||'Exercise')}</span><span class="small">${esc(x.sets||'—')} × ${esc(x.reps||'—')}</span></div>`).join(''):''}</div><span class="pill">Day ${i+1}</span></div>`).join('')}else $('planBox').innerHTML='<div class="empty-state">No plan is available yet. Complete your profile and workout assessment, then refresh your plan.</div>';$('historyBox').innerHTML=history.length?history.map(x=>`<div class="list-row"><div><strong>${esc(x.workout_name||x.name||'Workout session')}</strong><div class="small">${new Date(x.created_at||x.log_date||x.date).toLocaleDateString()}</div></div><span class="pill">${esc(x.duration_minutes||x.duration||'—')} min</span></div>`).join(''):'<div class="empty-state">No workouts logged yet. Your completed sessions will appear here.</div>';}catch(e){$('planBox').innerHTML=`<div class="empty-state">${esc(e.message)}<br><a href="workout-assessment.html">Complete workout assessment →</a></div>`;$('historyBox').textContent='History unavailable.';}}
-$('refreshPlan').onclick=load;$('logForm').onsubmit=async e=>{e.preventDefault();const m=$('logMsg');try{await apiPost('/workouts/logs',{exercise_name:$('workoutName').value.trim(),duration_minutes:Number($('duration').value),calories_burned:$('calories').value?Number($('calories').value):null,notes:$('notes').value});m.className='msg ok';m.textContent='Workout saved.';e.target.reset();$('duration').value=45;load();}catch(err){m.className='msg err';m.textContent=err.message;}};load();
-</script></body></html>
+
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Workouts | NutriFit</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <div class="app" id="app">
+        <main class="main">
+
+            <header class="topbar">
+                <div>
+                    <div class="page-kicker">Your training space</div>
+                    <h1>Workouts</h1>
+                    <p class="muted">A plan shaped around your goals and training history.</p>
+                </div>
+                <div id="userChip"></div>
+            </header>
+
+            <section class="hero-panel">
+                <div class="page-kicker">Consistency over perfection</div>
+                <h2 id="workoutGreeting">Ready to move?</h2>
+                <p class="muted">
+                    Review your plan, record completed sessions, and build momentum one workout at a time.
+                </p>
+
+                <button class="btn" type="button" id="refreshPlan">
+                    Refresh my plan ↻
+                </button>
+
+                <p class="msg" id="refreshMsg" aria-live="polite"></p>
+            </section>
+
+            <section class="three-col">
+
+                <article class="card stat-card">
+                    <div class="muted">Weekly sessions</div>
+                    <div class="stat-value" id="weekCount">—</div>
+                    <div class="small">Logged this week</div>
+                </article>
+
+                <article class="card stat-card">
+                    <div class="muted">Training goal</div>
+                    <div class="stat-value" id="goalText" style="font-size:1.25rem">—</div>
+                    <div class="small">From your fitness profile</div>
+                </article>
+
+                <article class="card stat-card">
+                    <div class="muted">Training days</div>
+                    <div class="stat-value" id="daysText">—</div>
+                    <div class="small">Recommended schedule</div>
+                </article>
+
+            </section>
+
+            <div class="two-col">
+
+                <section class="card">
+                    <div class="section-heading">
+                        <h2>Your workout plan</h2>
+                        <span class="pill">Personalized</span>
+                    </div>
+
+                    <div id="planBox" class="muted">
+                        Loading your workout plan…
+                    </div>
+                </section>
+
+                <section class="card">
+                    <h2>Log a workout</h2>
+
+                    <p class="muted">
+                        Record a completed session. Use realistic duration and notes.
+                    </p>
+
+                    <form id="logForm">
+
+                        <label for="workoutName">Workout name</label>
+                        <input
+                            id="workoutName"
+                            required
+                            placeholder="e.g. Upper body strength"
+                        >
+
+                        <label for="duration">Duration (minutes)</label>
+                        <input
+                            id="duration"
+                            type="number"
+                            min="1"
+                            max="360"
+                            required
+                            value="45"
+                        >
+
+                        <label for="calories">Calories burned (optional estimate)</label>
+                        <input
+                            id="calories"
+                            type="number"
+                            min="0"
+                            max="5000"
+                            placeholder="Optional"
+                        >
+
+                        <label for="notes">Notes</label>
+                        <textarea
+                            id="notes"
+                            rows="3"
+                            placeholder="How did the session feel?"
+                        ></textarea>
+
+                        <button class="btn" type="submit" id="saveWorkoutBtn">
+                            Save workout
+                        </button>
+
+                        <p class="msg" id="logMsg" aria-live="polite"></p>
+
+                    </form>
+                </section>
+
+            </div>
+
+            <section class="card">
+                <div class="section-heading">
+                    <h2>Recent sessions</h2>
+                    <a href="progress.html">View progress →</a>
+                </div>
+
+                <div id="historyBox" class="muted">
+                    Loading history…
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <script src="api.js"></script>
+    <script src="nav.js"></script>
+
+    <script>
+        bootShell('workouts.html');
+
+        const $ = id => document.getElementById(id);
+
+        const esc = value =>
+            String(value ?? '').replace(/[&<>"']/g, char => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#39;'
+            }[char]));
+
+        let isRefreshingPlan = false;
+        let isSavingWorkout = false;
+
+        // ==========================================
+        // LOAD WORKOUT PLAN, HISTORY AND PROFILE
+        // ==========================================
+
+        async function load(forceRefresh = false) {
+            try {
+                const assessmentStatus = await apiGet('/workouts/assessment');
+                const assessmentCompleted = assessmentStatus.completed === true;
+                const refreshButton = $('refreshPlan');
+                refreshButton.disabled = !assessmentCompleted;
+                refreshButton.title = assessmentCompleted
+                    ? 'Refresh your personalized workout plan'
+                    : 'Complete your workout assessment first';
+
+                if (!assessmentCompleted) {
+                    $('goalText').textContent = 'Complete assessment first';
+                    $('daysText').textContent = '—';
+                    $('weekCount').textContent = '—';
+                    $('workoutGreeting').textContent = 'Your personalized plan starts with your workout assessment.';
+                    $('planBox').innerHTML = `
+                        <div class="empty-state">
+                            <strong>Workout assessment required</strong>
+                            <p>Complete your workout assessment so NutriFit can build a plan based on your experience, goals, available equipment, training schedule, and injury information.</p>
+                            <a class="btn" href="workout-assessment.html">Complete workout assessment →</a>
+                        </div>
+                    `;
+                    $('historyBox').innerHTML = `
+                        <div class="empty-state">Complete your assessment to get started. Previously logged workouts will appear here.</div>
+                    `;
+                    return false;
+                }
+
+                const [plan, logs, profile] = await Promise.all([
+                    apiGet(forceRefresh ? '/workouts/plan?refresh=1' : '/workouts/plan'),
+                    apiGet('/workouts/logs?limit=8'),
+                    apiGet('/users/profile')
+                ]);
+
+                const p = profile.profile || profile;
+
+                $('goalText').textContent =
+                    p.goal_type || 'Set your goal';
+
+                $('daysText').textContent =
+                    plan.training_frequency ||
+                    plan.daysPerWeek ||
+                    plan.days_per_week ||
+                    '—';
+
+                const history = logs.history || logs.logs || [];
+
+                const now = Date.now();
+                const sevenDays = 7 * 86400000;
+
+                $('weekCount').textContent = history.filter(x => {
+                    const date = new Date(
+                        x.created_at || x.log_date || x.date
+                    );
+
+                    const difference = now - date.getTime();
+
+                    return Number.isFinite(date.getTime()) &&
+                        difference >= 0 &&
+                        difference < sevenDays;
+                }).length;
+
+                $('workoutGreeting').textContent =
+                    `Let's work toward ${p.goal_type || 'your next goal'}.`;
+
+                const days =
+                    plan.weekly_schedule ||
+                    plan.days ||
+                    plan.workouts ||
+                    plan.plan ||
+                    [];
+
+                if (Array.isArray(days) && days.length) {
+
+                    $('planBox').innerHTML = days.map((day, index) => {
+
+                        const dayName =
+                            day.label ||
+                            day.day ||
+                            day.name ||
+                            day.title ||
+                            `Training day ${index + 1}`;
+
+                        const exercises = Array.isArray(day.exercises)
+                            ? day.exercises
+                            : [];
+
+                        return `
+                            <div class="exercise-card">
+                                <div>
+                                    <h3>${esc(dayName)}</h3>
+
+                                    <div class="small">
+                                        ${esc(
+                                            day.focus ||
+                                            day.description ||
+                                            day.muscle_group ||
+                                            'Personalized training'
+                                        )}
+                                    </div>
+
+                                    ${exercises.map(exercise => `
+                                        <div class="list-row">
+                                            <span>${esc(
+                                                exercise.name ||
+                                                exercise.exercise_name ||
+                                                'Exercise'
+                                            )}</span>
+
+                                            <span class="small">
+                                                ${esc(exercise.sets || '—')}
+                                                ×
+                                                ${esc(exercise.reps || '—')}
+                                            </span>
+                                        </div>
+                                    `).join('')}
+
+                                </div>
+
+                                <span class="pill">
+                                    Day ${index + 1}
+                                </span>
+                            </div>
+                        `;
+                    }).join('');
+
+                } else {
+
+                    $('planBox').innerHTML = `
+                        <div class="empty-state">
+                            No plan is available yet.
+                            Complete your profile and workout assessment,
+                            then refresh your plan.
+                        </div>
+                    `;
+                }
+
+                // ==================================
+                // RECENT WORKOUT HISTORY
+                // ==================================
+
+                $('historyBox').innerHTML = history.length
+                    ? history.map(workout => {
+
+                        const workoutDate = new Date(
+                            workout.created_at ||
+                            workout.log_date ||
+                            workout.date
+                        );
+
+                        return `
+                            <div class="list-row">
+                                <div>
+                                    <strong>
+                                        ${esc(
+                                            workout.workout_name ||
+                                            workout.name ||
+                                            'Workout session'
+                                        )}
+                                    </strong>
+
+                                    <div class="small">
+                                        ${
+                                            Number.isFinite(workoutDate.getTime())
+                                                ? workoutDate.toLocaleDateString()
+                                                : 'Date unavailable'
+                                        }
+                                    </div>
+                                </div>
+
+                                <span class="pill">
+                                    ${esc(
+                                        workout.duration_minutes ||
+                                        workout.duration ||
+                                        '—'
+                                    )} min
+                                </span>
+                            </div>
+                        `;
+                    }).join('')
+                    : `
+                        <div class="empty-state">
+                            No workouts logged yet.
+                            Your completed sessions will appear here.
+                        </div>
+                    `;
+
+                return true;
+
+            } catch (error) {
+
+                console.error('Workout page loading error:', error);
+
+                $('planBox').innerHTML = `
+                    <div class="empty-state">
+                        ${esc(error.message || 'Unable to load workout plan.')}
+                        <br>
+                        <a href="workout-assessment.html">
+                            Complete workout assessment →
+                        </a>
+                    </div>
+                `;
+
+                $('historyBox').textContent =
+                    'History unavailable.';
+
+                throw error;
+            }
+        }
+
+        // ==========================================
+        // REFRESH BUTTON
+        // ==========================================
+
+        $('refreshPlan').addEventListener('click', async event => {
+
+            event.preventDefault();
+
+            if (isRefreshingPlan) return;
+
+            const button = $('refreshPlan');
+            const message = $('refreshMsg');
+
+            isRefreshingPlan = true;
+
+            button.disabled = true;
+            button.textContent = 'Refreshing...';
+            button.setAttribute('aria-busy', 'true');
+
+            message.className = 'msg';
+            message.textContent = 'Loading your latest workout plan...';
+
+            try {
+
+                await load(true);
+
+                message.className = 'msg ok';
+                message.textContent =
+                    'Your workout plan has been refreshed successfully.';
+
+                button.textContent = 'Plan refreshed ✓';
+
+            } catch (error) {
+
+                message.className = 'msg err';
+                message.textContent =
+                    error.message || 'Unable to refresh your workout plan.';
+
+                button.textContent = 'Refresh failed';
+
+            } finally {
+
+                isRefreshingPlan = false;
+
+                button.disabled = false;
+                button.removeAttribute('aria-busy');
+
+                setTimeout(() => {
+                    button.textContent = 'Refresh my plan ↻';
+                }, 1800);
+            }
+        });
+
+        // ==========================================
+        // SAVE WORKOUT
+        // ==========================================
+
+        $('logForm').addEventListener('submit', async event => {
+
+            event.preventDefault();
+
+            if (isSavingWorkout) return;
+
+            const message = $('logMsg');
+            const button = $('saveWorkoutBtn');
+
+            isSavingWorkout = true;
+
+            button.disabled = true;
+            button.textContent = 'Saving...';
+
+            message.className = 'msg';
+            message.textContent = '';
+
+            try {
+
+                await apiPost('/workouts/logs', {
+                    exercise_name: $('workoutName').value.trim(),
+
+                    duration_minutes: Number(
+                        $('duration').value
+                    ),
+
+                    calories_burned: $('calories').value
+                        ? Number($('calories').value)
+                        : null,
+
+                    notes: $('notes').value
+                });
+
+                message.className = 'msg ok';
+                message.textContent = 'Workout saved successfully.';
+
+                event.target.reset();
+
+                $('duration').value = 45;
+
+                await load();
+
+            } catch (error) {
+
+                console.error('Workout save error:', error);
+
+                message.className = 'msg err';
+                message.textContent =
+                    error.message || 'Unable to save workout.';
+
+            } finally {
+
+                isSavingWorkout = false;
+
+                button.disabled = false;
+                button.textContent = 'Save workout';
+            }
+        });
+
+        // ==========================================
+        // INITIAL PAGE LOAD
+        // ==========================================
+
+        load().catch(error => {
+            console.error('Initial workout page load failed:', error);
+        });
+
+    </script>
+
+</body>
+</html>

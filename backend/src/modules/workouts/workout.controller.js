@@ -1,4 +1,4 @@
-﻿
+
 const workoutService = require('./workout.service');
 const weeklyChallengeService = require('./weekly-challenge.service');
 
@@ -87,7 +87,7 @@ const getAdminLogs = async (req, res) => {
 
 const getMyWorkoutPlan = async (req, res) => {
   try {
-    const plan = await workoutService.generateWorkoutPlan(req.user.userId);
+    const plan = await workoutService.generateWorkoutPlan(req.user.userId, req.query.refresh === '1');
     res.json(plan);
   } catch (error) {
     console.error(error);

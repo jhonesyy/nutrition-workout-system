@@ -359,82 +359,129 @@ const deleteMeal = async (userId, mealId) => {
 // ======================
 // MEAL RECOMMENDATIONS
 // ======================
+
 const recommendMeals = async (userId) => {
   const summary = await getDailySummary(userId);
   const remaining = summary.remaining;
 
   const profileResult = await pool.query(
-    `SELECT allergens
+    `SELECT allergens, liked_foods, disliked_foods,
+            dietary_preferences, dietary_restrictions
      FROM user_profiles
      WHERE user_id = $1`,
     [userId]
   );
 
-  const userAllergens = profileResult.rows[0]?.allergens || [];
+  const profile = profileResult.rows[0] || {};
+
+  const userAllergens = Array.isArray(profile.allergens) ? profile.allergens : [];
+  const likedFoods = Array.isArray(profile.liked_foods)
+    ? profile.liked_foods.map(v => String(v).toLowerCase().trim()) : [];
+  const dislikedFoods = Array.isArray(profile.disliked_foods)
+    ? profile.disliked_foods.map(v => String(v).toLowerCase().trim()) : [];
+  const dietaryPreferences = Array.isArray(profile.dietary_preferences)
+    ? profile.dietary_preferences.map(v => String(v).toLowerCase()) : [];
+  const dietaryRestrictions = Array.isArray(profile.dietary_restrictions)
+    ? profile.dietary_restrictions.map(v => String(v).toLowerCase()) : [];
 
   let foodQuery = `
-    SELECT
-      id,
-      name,
-      brand,
-      serving_size,
-      calories,
-      protein_g,
-      carbs_g,
-      fat_g,
-      allergen_tags
+    SELECT id, name, brand, serving_size, calories,
+           protein_g, carbs_g, fat_g, allergen_tags
     FROM foods
-    WHERE is_active = true
+    WHERE is_active = TRUE
   `;
 
   const values = [];
 
   if (userAllergens.length > 0) {
-    foodQuery += ` AND NOT (allergen_tags && $1)`;
     values.push(userAllergens);
+    foodQuery += ` AND NOT COALESCE(allergen_tags && $1, FALSE)`;
   }
 
-  foodQuery += ` ORDER BY protein_g DESC`;
+  foodQuery += ` ORDER BY id`;
 
   const foodsResult = await pool.query(foodQuery, values);
-  const safeFoods = foodsResult.rows;
 
-  const breakfastCandidates = safeFoods
-    .filter(
-      food =>
-        Number(food.calories) < 400 &&
-        Number(food.protein_g) >= 5
-    )
-    .slice(0, 3);
+  const safeFoods = foodsResult.rows.filter(food => {
+    const searchable = `${String(food.name || "").toLowerCase()} ${String(food.brand || "").toLowerCase()}`;
 
-  const mainCandidates = safeFoods
-    .filter(food => Number(food.protein_g) >= 15)
-    .slice(0, 4);
+    return !dislikedFoods.some(item =>
+      item && searchable.includes(item)
+    );
+  });
 
-  const snackCandidates = safeFoods
-    .filter(food => Number(food.calories) < 200)
-    .slice(0, 3);
+  const shuffle = items => {
+    const result = [...items];
+
+    for (let i = result.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [result[i], result[j]] = [result[j], result[i]];
+    }
+
+    return result;
+  };
+
+  const highProtein =
+    dietaryPreferences.includes("high_protein") ||
+    dietaryRestrictions.includes("high_protein");
+
+  const usedFoodIds = new Set();
+
+  const pickFoods = (candidates, limit) => {
+    const available = shuffle(
+      candidates.filter(food => !usedFoodIds.has(food.id))
+    );
+
+    available.sort((a, b) => {
+      const score = food => {
+        const searchable = `${String(food.name || "").toLowerCase()} ${String(food.brand || "").toLowerCase()}`;
+        const liked = likedFoods.some(item => item && searchable.includes(item));
+        const protein = Number(food.protein_g) || 0;
+
+        return (liked ? 100 : 0) + (highProtein ? protein : 0);
+      };
+
+      return score(b) - score(a);
+    });
+
+    const selected = available.slice(0, limit);
+    selected.forEach(food => usedFoodIds.add(food.id));
+
+    return selected;
+  };
+
+  const breakfastCandidates = safeFoods.filter(food =>
+    Number(food.calories) < 400 && Number(food.protein_g) >= 5
+  );
+
+  const mainCandidates = safeFoods.filter(food =>
+    Number(food.protein_g) >= 15
+  );
+
+  const snackCandidates = safeFoods.filter(food =>
+    Number(food.calories) < 200
+  );
 
   const recommendations = [
     {
-      meal_type: 'breakfast',
-      reason: 'High protein start of the day',
-      foods: breakfastCandidates
+      meal_type: "breakfast",
+      reason: "Personalized breakfast options",
+      foods: pickFoods(breakfastCandidates, 3)
     },
     {
-      meal_type: 'lunch',
-      reason: 'High protein to hit remaining targets',
-      foods: mainCandidates
+      meal_type: "lunch",
+      reason: "High-protein lunch options",
+      foods: pickFoods(mainCandidates, 4)
     },
     {
-      meal_type: 'dinner',
-      reason: 'Balanced meal for remaining macros',
-      foods: mainCandidates
+      meal_type: "dinner",
+      reason: "Different options for your evening meal",
+      foods: pickFoods(mainCandidates, 4)
     },
     {
-      meal_type: 'snack',
-      reason: 'Light options for remaining calories',
-      foods: snackCandidates
+      meal_type: "snack",
+      reason: "Light snack options",
+      foods: pickFoods(snackCandidates, 3)
     }
   ];
 
@@ -443,6 +490,7 @@ const recommendMeals = async (userId) => {
     recommendations
   };
 };
+
 
 module.exports = {
   logMeal,

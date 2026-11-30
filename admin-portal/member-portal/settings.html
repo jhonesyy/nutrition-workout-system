@@ -79,21 +79,65 @@
         </form>
       </section>
 
-      <!-- PHYSIQUE BASELINE NOTICE -->
+      <!-- PHYSIQUE BASELINE -->
       <section class="card">
         <div class="page-kicker">Body progress</div>
         <h2>Physique Baseline Check</h2>
 
         <p class="muted">
-          NutriFit's planned physique baseline check will ask you to
-          submit a full-body progress photo once every 14 days.
+          Submit one full-body progress photo every 14 days to track
+          your physique changes over time.
         </p>
 
-        <p class="small">
-          Photo submission and historical tracking require backend
-          upload and storage support. This feature is not enabled
-          until that support is implemented.
-        </p>
+        <div class="small">
+          <p>For consistent progress photos:</p>
+          <ul>
+            <li>Use good lighting and a clear background.</li>
+            <li>Stand naturally and make sure your full body is visible.</li>
+            <li>Use similar clothing, distance, and lighting each time.</li>
+            <li>Only upload a photo you have permission to share.</li>
+          </ul>
+        </div>
+
+        <div id="physiqueCooldown" class="msg" aria-live="polite">
+          Loading submission status...
+        </div>
+
+        <form id="physiqueForm">
+          <label for="physiquePhoto">Full-body progress photo</label>
+          <input
+            type="file"
+            id="physiquePhoto"
+            accept="image/jpeg,image/png,image/webp"
+            required
+          >
+
+          <label class="small" style="display:flex;gap:10px;align-items:flex-start;margin-top:14px;">
+            <input
+              type="checkbox"
+              id="confirmFullBody"
+              required
+              style="width:auto;margin-top:3px;"
+            >
+            <span>
+              I confirm this is my full-body progress photo and I have
+              permission to upload it.
+            </span>
+          </label>
+
+          <button type="submit" id="uploadPhysiqueBtn">
+            Submit Baseline Photo
+          </button>
+
+          <p id="physiqueMsg" class="msg" aria-live="polite"></p>
+        </form>
+
+        <hr>
+
+        <h3>Previous Submissions</h3>
+        <div id="physiqueHistory" class="small">
+          Loading photo history...
+        </div>
       </section>
 
       <!-- PASSWORD -->
@@ -288,6 +332,176 @@
       }
     });
 
+    // Physique baseline photo upload and history.
+    async function loadPhysiqueBaseline() {
+      const cooldown = $('physiqueCooldown');
+      const historyContainer = $('physiqueHistory');
+      const uploadButton = $('uploadPhysiqueBtn');
+
+      try {
+        const response = await fetch(
+          `${API_BASE}/workouts/physique-baseline`,
+          {
+            method: 'GET',
+            headers: {
+              Authorization: `Bearer ${getToken()}`
+            }
+          }
+        );
+
+        if (response.status === 401 || response.status === 403) {
+          clearSession();
+          window.location.href = 'index.html';
+          return;
+        }
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.message || 'Unable to load photo history.');
+        }
+
+        uploadButton.disabled = !data.can_submit;
+
+        if (data.can_submit) {
+          cooldown.textContent = 'You can submit a new baseline photo now.';
+        } else {
+          const nextDate = new Date(data.next_available_at);
+          cooldown.textContent =
+            `Next submission available: ${nextDate.toLocaleString()}`;
+        }
+
+        historyContainer.replaceChildren();
+
+        if (!Array.isArray(data.history) || data.history.length === 0) {
+          historyContainer.textContent = 'No baseline photos submitted yet.';
+          return;
+        }
+
+        data.history.forEach(photo => {
+          const entry = document.createElement('div');
+          entry.style.marginBottom = '20px';
+
+          const date = document.createElement('p');
+          date.textContent = new Date(photo.created_at).toLocaleString();
+          entry.appendChild(date);
+
+          if (
+            typeof photo.secure_url === 'string' &&
+            photo.secure_url.startsWith('https://res.cloudinary.com/')
+          ) {
+            const image = document.createElement('img');
+            image.src = photo.secure_url;
+            image.alt = 'Your physique baseline progress photo';
+            image.loading = 'lazy';
+            image.style.width = '100%';
+            image.style.maxWidth = '320px';
+            image.style.height = 'auto';
+            image.style.borderRadius = '12px';
+            image.style.display = 'block';
+            entry.appendChild(image);
+          } else {
+            const unavailable = document.createElement('p');
+            unavailable.textContent = 'Photo preview unavailable.';
+            entry.appendChild(unavailable);
+          }
+
+          historyContainer.appendChild(entry);
+        });
+
+      } catch (error) {
+        cooldown.textContent = error.message;
+        uploadButton.disabled = true;
+      }
+    }
+
+    $('physiqueForm').addEventListener('submit', async event => {
+      event.preventDefault();
+
+      const photoInput = $('physiquePhoto');
+      const confirmation = $('confirmFullBody');
+      const message = $('physiqueMsg');
+      const uploadButton = $('uploadPhysiqueBtn');
+      const file = photoInput.files[0];
+
+      message.textContent = '';
+
+      if (!file) {
+        message.textContent = 'Select a progress photo first.';
+        return;
+      }
+
+      const allowedTypes = [
+        'image/jpeg',
+        'image/png',
+        'image/webp'
+      ];
+
+      if (!allowedTypes.includes(file.type)) {
+        message.textContent = 'Only JPEG, PNG, and WebP images are allowed.';
+        return;
+      }
+
+      if (file.size > 10 * 1024 * 1024) {
+        message.textContent = 'Image must not exceed 10 MB.';
+        return;
+      }
+
+      if (!confirmation.checked) {
+        message.textContent = 'Please confirm your full-body photo.';
+        return;
+      }
+
+      const formData = new FormData();
+      formData.append('photo', file);
+      formData.append('confirm_full_body', 'true');
+
+      uploadButton.disabled = true;
+      uploadButton.textContent = 'Uploading...';
+
+      try {
+        const response = await fetch(
+          `${API_BASE}/workouts/physique-baseline`,
+          {
+            method: 'POST',
+            headers: {
+              Authorization: `Bearer ${getToken()}`
+            },
+            body: formData
+          }
+        );
+
+        const data = await response.json();
+
+        if (response.status === 401 || response.status === 403) {
+          clearSession();
+          window.location.href = 'index.html';
+          return;
+        }
+
+        if (!response.ok) {
+          throw new Error(
+            data.next_available_at
+              ? `${data.message} Next submission: ${new Date(data.next_available_at).toLocaleString()}`
+              : data.message || 'Photo upload failed.'
+          );
+        }
+
+        message.textContent = 'Baseline photo submitted successfully.';
+        photoInput.value = '';
+        confirmation.checked = false;
+
+        await loadPhysiqueBaseline();
+
+      } catch (error) {
+        message.textContent = error.message;
+        await loadPhysiqueBaseline();
+      } finally {
+        uploadButton.textContent = 'Submit Baseline Photo';
+      }
+    });
+
+    loadPhysiqueBaseline();
     loadFitnessSettings();
   </script>
 </body>

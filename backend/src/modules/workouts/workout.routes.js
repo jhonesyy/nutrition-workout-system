@@ -1,4 +1,12 @@
-﻿const express = require('express');
+const express = require('express');
+const {
+  getMyPhysiqueBaseline,
+  uploadMyPhysiqueBaseline
+} = require('./physique-baseline.controller');
+
+const {
+  handlePhysiqueImageUpload
+} = require('../../middleware/physique-image-upload.middleware');
 const router = express.Router();
 
 const {
@@ -49,6 +57,19 @@ const {
   handleExerciseVideoUpload
 } = require('../../middleware/exercise-video-upload.middleware');
 
+// Member physique baseline photos
+router.get(
+  '/physique-baseline',
+  authenticateToken,
+  getMyPhysiqueBaseline
+);
+
+router.post(
+  '/physique-baseline',
+  authenticateToken,
+  handlePhysiqueImageUpload,
+  uploadMyPhysiqueBaseline
+);
 // Public exercises
 router.get('/exercises', getExercises);
 router.get('/exercises/:id', getExercise);
