@@ -10,7 +10,6 @@ const foodRoutes = require('./modules/nutrition/food.routes');
 const mealRoutes = require('./modules/nutrition/meal.routes');
 const workoutRoutes = require('./modules/workouts/workout.routes');
 const loyaltyRoutes = require('./modules/loyalty/loyalty.routes');
-const minigameRoutes = require('./modules/minigame/minigame.routes');
 const healthRoutes = require('./modules/health/health.routes');
 const gymRoutes = require('./modules/gym/gym.routes');
 const statsRoutes = require('./modules/stats/stats.routes');
@@ -45,7 +44,7 @@ app.use(cors({
       callback(new Error('Not allowed by CORS'));
     }
   },
-  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization'],
   credentials: true
 }));
@@ -57,7 +56,6 @@ app.use('/api/foods', foodRoutes);
 app.use('/api/meals', mealRoutes);
 app.use('/api/workouts', workoutRoutes);
 app.use('/api/loyalty', loyaltyRoutes);
-app.use('/api/minigame', minigameRoutes);
 app.use('/api/health', healthRoutes);
 app.use('/api/gym', gymRoutes);
 app.use('/api/stats', statsRoutes);

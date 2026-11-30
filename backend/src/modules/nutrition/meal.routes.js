@@ -6,7 +6,8 @@ const {
   getSummary,
   removeMeal,
   getRecommendations,
-  getAdminMealLogs
+  getAdminMealLogs,
+  getMealImages
 } = require('./meal.controller');
 const { authenticateToken, authorizeRoles } = require('../../middleware/auth.middleware');
 
@@ -15,6 +16,7 @@ router.post('/', authenticateToken, createMealLog);
 router.get('/', authenticateToken, getMeals);
 router.get('/summary', authenticateToken, getSummary);
 router.get('/recommend', authenticateToken, getRecommendations);
+router.get('/images', authenticateToken, getMealImages);
 router.delete('/:id', authenticateToken, removeMeal);
 
 // Admin (must be before /:id if you ever add more dynamic routes)

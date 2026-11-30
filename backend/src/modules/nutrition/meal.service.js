@@ -1,8 +1,13 @@
+
 const pool = require('../../config/db');
 const { computeTargets } = require('../../services/nutritionCalc');
 
+// Maximum values supported by NUMERIC(10,2).
+const MAX_NUTRITION_VALUE = 99999999.99;
+
 // ======================
-// LOG A MEAL (catalog OR custom / AI-generated)
+// LOG A MEAL
+// Catalog, custom, or AI-generated
 // ======================
 const logMeal = async (userId, data) => {
   const {
@@ -19,61 +24,140 @@ const logMeal = async (userId, data) => {
     source: inputSource
   } = data;
 
-  const qty = parseFloat(quantity) || 1;
-  if (qty <= 0) throw new Error('Quantity must be greater than 0');
+  const qty =
+    quantity === undefined || quantity === null || quantity === ''
+      ? 1
+      : Number(quantity);
 
-  let calories, protein_g, carbs_g, fat_g, resolvedFoodId, resolvedName, source;
+  if (!Number.isFinite(qty) || qty <= 0) {
+    throw new Error('Quantity must be a valid number greater than 0');
+  }
 
-  // ----- Path A: Catalog food (existing behaviour) -----
-  if (food_id != null && food_id !== '' && !Number.isNaN(Number(food_id))) {
+  let calories;
+  let protein_g;
+  let carbs_g;
+  let fat_g;
+  let resolvedFoodId = null;
+  let resolvedName;
+  let source;
+
+  const hasFoodId = food_id !== undefined &&
+    food_id !== null &&
+    food_id !== '';
+
+  // ----- Path A: Catalog food -----
+  if (hasFoodId) {
+    const parsedFoodId = Number(food_id);
+
+    if (!Number.isSafeInteger(parsedFoodId) || parsedFoodId <= 0) {
+      throw new Error('Invalid food_id');
+    }
+
     const foodResult = await pool.query(
       `SELECT id, name, calories, protein_g, carbs_g, fat_g
-       FROM foods WHERE id = $1 AND is_active = true`,
-      [Number(food_id)]
+       FROM foods
+       WHERE id = $1 AND is_active = true`,
+      [parsedFoodId]
     );
+
     if (foodResult.rows.length === 0) {
       throw new Error('Food not found');
     }
+
     const food = foodResult.rows[0];
+
     resolvedFoodId = food.id;
     resolvedName = food.name;
-    calories = parseFloat(food.calories) * qty;
-    protein_g = parseFloat(food.protein_g) * qty;
-    carbs_g = parseFloat(food.carbs_g) * qty;
-    fat_g = parseFloat(food.fat_g) * qty;
+
+    calories = Number(food.calories) * qty;
+    protein_g = Number(food.protein_g) * qty;
+    carbs_g = Number(food.carbs_g) * qty;
+    fat_g = Number(food.fat_g) * qty;
+
     source = 'food_catalog';
   }
-  // ----- Path B: Custom / AI-generated meal (no catalog ID) -----
+
+  // ----- Path B: Custom / AI-generated meal -----
   else {
-    const name = (food_name || '').trim();
+    const name = typeof food_name === 'string'
+      ? food_name.trim()
+      : '';
+
     if (!name) {
       throw new Error('Either food_id or food_name is required');
     }
+
     const cal = Number(inputCalories);
     const pro = Number(inputProtein);
     const carb = Number(inputCarbs);
     const fat = Number(inputFat);
-    if ([cal, pro, carb, fat].some((v) => Number.isNaN(v) || v < 0)) {
-      throw new Error('calories, protein_g, carbs_g and fat_g must be non-negative numbers');
+
+    const values = [cal, pro, carb, fat];
+
+    if (values.some(value => !Number.isFinite(value) || value < 0)) {
+      throw new Error(
+        'calories, protein_g, carbs_g and fat_g must be non-negative finite numbers'
+      );
     }
-    if (cal > 10000 || pro > 500 || carb > 1000 || fat > 500) {
+
+    if (
+      cal > 10000 ||
+      pro > 500 ||
+      carb > 1000 ||
+      fat > 500
+    ) {
       throw new Error('Nutritional values exceed reasonable limits');
     }
+
     resolvedFoodId = null;
     resolvedName = name.substring(0, 255);
+
     calories = cal * qty;
     protein_g = pro * qty;
     carbs_g = carb * qty;
     fat_g = fat * qty;
-    source = (inputSource === 'ai_generated' || inputSource === 'custom')
-      ? inputSource
-      : 'ai_generated';
+
+    source =
+      inputSource === 'ai_generated' || inputSource === 'custom'
+        ? inputSource
+        : 'ai_generated';
+  }
+
+  // Validate calculated values before inserting into PostgreSQL.
+  const nutritionValues = [
+    calories,
+    protein_g,
+    carbs_g,
+    fat_g
+  ];
+
+  if (
+    nutritionValues.some(
+      value =>
+        !Number.isFinite(value) ||
+        value < 0 ||
+        value > MAX_NUTRITION_VALUE
+    )
+  ) {
+    throw new Error('Calculated nutritional values are invalid or too large');
   }
 
   const result = await pool.query(
     `INSERT INTO meal_logs
-      (user_id, food_id, food_name, meal_type, quantity,
-       calories, protein_g, carbs_g, fat_g, source, notes, custom_items)
+      (
+        user_id,
+        food_id,
+        food_name,
+        meal_type,
+        quantity,
+        calories,
+        protein_g,
+        carbs_g,
+        fat_g,
+        source,
+        notes,
+        custom_items
+      )
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
      RETURNING *`,
     [
@@ -100,27 +184,54 @@ const logMeal = async (userId, data) => {
 // ======================
 const getTodayMeals = async (userId) => {
   const result = await pool.query(
-    `SELECT 
-        ml.id, ml.meal_type, ml.quantity, ml.calories, ml.protein_g, ml.carbs_g, ml.fat_g,
-        ml.log_date, ml.created_at, ml.source, ml.notes, ml.food_id,
+    `SELECT
+        ml.id,
+        ml.meal_type,
+        ml.quantity,
+        ml.calories,
+        ml.protein_g,
+        ml.carbs_g,
+        ml.fat_g,
+        ml.log_date,
+        ml.created_at,
+        ml.source,
+        ml.notes,
+        ml.food_id,
         COALESCE(ml.food_name, f.name) AS food_name,
-        f.brand, f.serving_size
+        f.brand,
+        f.serving_size
      FROM meal_logs ml
      LEFT JOIN foods f ON ml.food_id = f.id
-     WHERE ml.user_id = $1 AND ml.log_date = CURRENT_DATE
+     WHERE ml.user_id = $1
+       AND ml.log_date = CURRENT_DATE
      ORDER BY ml.created_at ASC`,
     [userId]
   );
+
   return result.rows;
 };
 
+// ======================
+// GET RECENT MEAL LOGS
+// ======================
 const getRecentMealLogs = async (limit = 50) => {
   const result = await pool.query(
-    `SELECT ml.id, ml.user_id, u.email, u.full_name,
-            ml.food_id, COALESCE(ml.food_name, f.name) AS food_name,
-            ml.meal_type, ml.quantity, ml.source,
-            ml.calories, ml.protein_g, ml.carbs_g, ml.fat_g,
-            ml.log_date, ml.created_at
+    `SELECT
+        ml.id,
+        ml.user_id,
+        u.email,
+        u.full_name,
+        ml.food_id,
+        COALESCE(ml.food_name, f.name) AS food_name,
+        ml.meal_type,
+        ml.quantity,
+        ml.source,
+        ml.calories,
+        ml.protein_g,
+        ml.carbs_g,
+        ml.fat_g,
+        ml.log_date,
+        ml.created_at
      FROM meal_logs ml
      JOIN users u ON u.id = ml.user_id
      LEFT JOIN foods f ON f.id = ml.food_id
@@ -128,14 +239,29 @@ const getRecentMealLogs = async (limit = 50) => {
      LIMIT $1`,
     [limit]
   );
+
   return result.rows;
 };
 
+// ======================
+// GET MEAL LOGS BY DATE
+// ======================
 const getMealLogsByDate = async (date) => {
   const result = await pool.query(
-    `SELECT ml.id, ml.user_id, u.email, u.full_name,
-            COALESCE(ml.food_name, f.name) AS food_name, ml.meal_type, ml.quantity,
-            ml.source, ml.calories, ml.protein_g, ml.carbs_g, ml.fat_g, ml.log_date
+    `SELECT
+        ml.id,
+        ml.user_id,
+        u.email,
+        u.full_name,
+        COALESCE(ml.food_name, f.name) AS food_name,
+        ml.meal_type,
+        ml.quantity,
+        ml.source,
+        ml.calories,
+        ml.protein_g,
+        ml.carbs_g,
+        ml.fat_g,
+        ml.log_date
      FROM meal_logs ml
      JOIN users u ON u.id = ml.user_id
      LEFT JOIN foods f ON f.id = ml.food_id
@@ -143,6 +269,7 @@ const getMealLogsByDate = async (date) => {
      ORDER BY ml.created_at DESC`,
     [date]
   );
+
   return result.rows;
 };
 
@@ -152,30 +279,38 @@ const getMealLogsByDate = async (date) => {
 const getDailySummary = async (userId) => {
   const totalsResult = await pool.query(
     `SELECT
+        CURRENT_DATE::text AS date,
         COALESCE(SUM(calories), 0) AS total_calories,
         COALESCE(SUM(protein_g), 0) AS total_protein,
         COALESCE(SUM(carbs_g), 0) AS total_carbs,
         COALESCE(SUM(fat_g), 0) AS total_fat
      FROM meal_logs
-     WHERE user_id = $1 AND log_date = CURRENT_DATE`,
+     WHERE user_id = $1
+       AND log_date = CURRENT_DATE`,
     [userId]
   );
 
   const totals = totalsResult.rows[0];
 
   const profileResult = await pool.query(
-    `SELECT age, sex, height_cm, weight_kg, activity_factor, goal_type
+    `SELECT
+        age,
+        sex,
+        height_cm,
+        weight_kg,
+        activity_factor,
+        goal_type
      FROM user_profiles
      WHERE user_id = $1`,
     [userId]
   );
 
   if (profileResult.rows.length === 0) {
-    throw new Error('Profile not found. Please complete your profile first.');
+    throw new Error(
+      'Profile not found. Please complete your profile first.'
+    );
   }
 
-  // Use the shared nutrition calculator.
-  // It validates age, sex, height, and weight.
   const targets = computeTargets(profileResult.rows[0]);
 
   const consumed = {
@@ -186,7 +321,7 @@ const getDailySummary = async (userId) => {
   };
 
   return {
-    date: new Date().toISOString().split('T')[0],
+    date: totals.date,
 
     consumed,
 
@@ -211,30 +346,47 @@ const getDailySummary = async (userId) => {
 // ======================
 const deleteMeal = async (userId, mealId) => {
   const result = await pool.query(
-    `DELETE FROM meal_logs WHERE id = $1 AND user_id = $2 RETURNING *`,
+    `DELETE FROM meal_logs
+     WHERE id = $1
+       AND user_id = $2
+     RETURNING *`,
     [mealId, userId]
   );
+
   return result.rows[0];
 };
 
 // ======================
-// MEAL RECOMMENDATION
+// MEAL RECOMMENDATIONS
 // ======================
 const recommendMeals = async (userId) => {
   const summary = await getDailySummary(userId);
   const remaining = summary.remaining;
 
   const profileResult = await pool.query(
-    `SELECT allergens FROM user_profiles WHERE user_id = $1`,
+    `SELECT allergens
+     FROM user_profiles
+     WHERE user_id = $1`,
     [userId]
   );
+
   const userAllergens = profileResult.rows[0]?.allergens || [];
 
   let foodQuery = `
-    SELECT id, name, brand, serving_size, calories, protein_g, carbs_g, fat_g, allergen_tags
+    SELECT
+      id,
+      name,
+      brand,
+      serving_size,
+      calories,
+      protein_g,
+      carbs_g,
+      fat_g,
+      allergen_tags
     FROM foods
     WHERE is_active = true
   `;
+
   const values = [];
 
   if (userAllergens.length > 0) {
@@ -248,15 +400,19 @@ const recommendMeals = async (userId) => {
   const safeFoods = foodsResult.rows;
 
   const breakfastCandidates = safeFoods
-    .filter(f => parseFloat(f.calories) < 400 && parseFloat(f.protein_g) >= 5)
+    .filter(
+      food =>
+        Number(food.calories) < 400 &&
+        Number(food.protein_g) >= 5
+    )
     .slice(0, 3);
 
   const mainCandidates = safeFoods
-    .filter(f => parseFloat(f.protein_g) >= 15)
+    .filter(food => Number(food.protein_g) >= 15)
     .slice(0, 4);
 
   const snackCandidates = safeFoods
-    .filter(f => parseFloat(f.calories) < 200)
+    .filter(food => Number(food.calories) < 200)
     .slice(0, 3);
 
   const recommendations = [

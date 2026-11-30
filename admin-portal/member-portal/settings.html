@@ -6,64 +6,289 @@
   <title>Settings | NutriFit</title>
   <link rel="stylesheet" href="style.css" />
 </head>
+
 <body>
   <div class="app" id="app">
     <main class="main">
+
       <div class="topbar">
-        <h1>Settings</h1>
+        <div>
+          <div class="page-kicker">Account preferences</div>
+          <h1>Settings</h1>
+          <p class="muted">
+            Manage your account and fitness goals.
+          </p>
+        </div>
+
         <div id="userChip" class="muted"></div>
       </div>
 
-      <div class="card">
+      <!-- ACCOUNT -->
+      <section class="card">
         <h2>Account</h2>
-        <p id="acctBox" class="muted">—</p>
-      </div>
+        <p id="acctBox" class="muted">Loading account...</p>
+      </section>
 
-      <div class="card">
-        <h2>Change password</h2>
+      <!-- FITNESS GOALS -->
+      <section class="card">
+        <div class="page-kicker">Personal fitness</div>
+        <h2>Fitness Goals & Body Metrics</h2>
+
+        <p class="muted">
+          Update your weight and fitness goals as your body changes.
+          Your saved profile remains connected to your NutriFit account.
+        </p>
+
+        <form id="fitnessSettingsForm">
+
+          <label for="weight_kg">Current weight (kg)</label>
+          <input
+            type="number"
+            id="weight_kg"
+            min="20"
+            max="400"
+            step="0.1"
+            required
+          />
+
+          <label for="goal_type">Fitness goal</label>
+          <select id="goal_type" required>
+            <option value="">Select your goal</option>
+            <option value="Weight Loss">Weight Loss</option>
+            <option value="Muscle Gain">Muscle Gain</option>
+            <option value="Body Recomposition">Body Recomposition</option>
+            <option value="Maintenance">Maintenance</option>
+            <option value="Strength">Strength</option>
+            <option value="Endurance">Endurance</option>
+          </select>
+
+          <label for="goal_category">Body goal / goal category</label>
+          <input
+            type="text"
+            id="goal_category"
+            maxlength="100"
+            placeholder="e.g. Body Composition"
+          />
+
+          <button class="btn" id="saveFitnessBtn" type="submit">
+            Save Fitness Goals
+          </button>
+
+          <p class="msg" id="fitnessMsg"></p>
+
+        </form>
+      </section>
+
+      <!-- PHYSIQUE BASELINE NOTICE -->
+      <section class="card">
+        <div class="page-kicker">Body progress</div>
+        <h2>Physique Baseline Check</h2>
+
+        <p class="muted">
+          NutriFit's planned physique baseline check will ask you to
+          submit a full-body progress photo once every 14 days.
+        </p>
+
+        <p class="small">
+          Photo submission and historical tracking require backend
+          upload and storage support. This feature is not enabled
+          until that support is implemented.
+        </p>
+      </section>
+
+      <!-- PASSWORD -->
+      <section class="card">
+        <h2>Change Password</h2>
+
         <form id="pwForm">
-          <label>Current password</label>
-          <input type="password" id="current_password" required />
-          <label>New password</label>
-          <input type="password" id="new_password" required minlength="6" />
-          <button class="btn" type="submit">Update password</button>
+          <label for="current_password">Current password</label>
+          <input
+            type="password"
+            id="current_password"
+            required
+          />
+
+          <label for="new_password">New password</label>
+          <input
+            type="password"
+            id="new_password"
+            required
+            minlength="6"
+          />
+
+          <button class="btn secondary" type="submit">
+            Update Password
+          </button>
+
           <p class="msg" id="pwMsg"></p>
         </form>
-      </div>
+      </section>
 
-      <div class="card">
-        <h2>Health data notice</h2>
+      <!-- HEALTH -->
+      <section class="card">
+        <h2>Health Data</h2>
+
         <p class="muted">
-          Device health data (HealthKit / Health Connect) is only available via the native mobile apps.
-          This website stores only what you enter manually or what a mobile app sends to our API with your permission.
+          This website supports manually entered health activity.
+          You can manage your steps and active calories through
+          the Health Sync page.
         </p>
-      </div>
+
+        <a href="health.html" class="btn secondary">
+          Open Health Sync
+        </a>
+      </section>
+
     </main>
   </div>
+
   <script src="api.js"></script>
   <script src="nav.js"></script>
+
   <script>
     bootShell('settings.html');
-    const u = getUser();
-    document.getElementById('acctBox').textContent =
-      (u && (u.full_name + ' · ' + u.email + ' · role ' + u.role)) || '—';
 
-    document.getElementById('pwForm').onsubmit = async (e) => {
-      e.preventDefault();
-      const msg = document.getElementById('pwMsg');
+    const $ = id => document.getElementById(id);
+
+    let loadedProfile = null;
+
+    function showMessage(id, message, type = '') {
+      const element = $(id);
+      element.className = 'msg ' + type;
+      element.textContent = message;
+    }
+
+    // Load existing profile.
+    async function loadFitnessSettings() {
+      try {
+        const response = await apiGet('/users/profile');
+
+        loadedProfile = response.profile || response || {};
+
+        $('weight_kg').value =
+          loadedProfile.weight_kg ?? '';
+
+        $('goal_type').value =
+          loadedProfile.goal_type ?? '';
+
+        $('goal_category').value =
+          loadedProfile.goal_category ?? '';
+
+      } catch (error) {
+        console.error('Settings profile error:', error);
+
+        showMessage(
+          'fitnessMsg',
+          'Could not load your fitness profile: ' + error.message,
+          'err'
+        );
+      }
+    }
+
+    // Load account details.
+    const user = getUser();
+
+    $('acctBox').textContent = user
+      ? [
+          user.full_name || 'Member',
+          user.email || '',
+          'Role: ' + (user.role || 'user')
+        ].filter(Boolean).join(' · ')
+      : 'Account information unavailable';
+
+    // Save existing supported profile fields.
+    $('fitnessSettingsForm').addEventListener('submit', async event => {
+      event.preventDefault();
+
+      const weight = Number($('weight_kg').value);
+      const goal = $('goal_type').value;
+      const category = $('goal_category').value.trim();
+
+      if (!Number.isFinite(weight) || weight < 20 || weight > 400) {
+        showMessage(
+          'fitnessMsg',
+          'Enter a valid weight between 20 and 400 kg.',
+          'err'
+        );
+        return;
+      }
+
+      if (!goal) {
+        showMessage(
+          'fitnessMsg',
+          'Please select a fitness goal.',
+          'err'
+        );
+        return;
+      }
+
+      const button = $('saveFitnessBtn');
+      button.disabled = true;
+      button.textContent = 'Saving...';
+
+      try {
+        await apiPut('/users/profile', {
+          weight_kg: weight,
+          goal_type: goal,
+          goal_category: category || null
+        });
+
+        showMessage(
+          'fitnessMsg',
+          'Your weight and fitness goals were updated successfully.',
+          'ok'
+        );
+
+        // Keep the cached profile consistent.
+        if (loadedProfile) {
+          loadedProfile.weight_kg = weight;
+          loadedProfile.goal_type = goal;
+          loadedProfile.goal_category = category || null;
+        }
+
+      } catch (error) {
+        console.error('Fitness settings save error:', error);
+
+        showMessage(
+          'fitnessMsg',
+          error.message || 'Could not save your fitness settings.',
+          'err'
+        );
+
+      } finally {
+        button.disabled = false;
+        button.textContent = 'Save Fitness Goals';
+      }
+    });
+
+    // Preserve existing password endpoint.
+    $('pwForm').addEventListener('submit', async event => {
+      event.preventDefault();
+
       try {
         await apiPost('/auth/change-password', {
-          current_password: document.getElementById('current_password').value,
-          new_password: document.getElementById('new_password').value
+          current_password: $('current_password').value,
+          new_password: $('new_password').value
         });
-        msg.className = 'msg ok';
-        msg.textContent = 'Password updated';
-        e.target.reset();
-      } catch (err) {
-        msg.className = 'msg err';
-        msg.textContent = err.message;
+
+        showMessage(
+          'pwMsg',
+          'Password updated successfully.',
+          'ok'
+        );
+
+        event.target.reset();
+
+      } catch (error) {
+        showMessage(
+          'pwMsg',
+          error.message,
+          'err'
+        );
       }
-    };
+    });
+
+    loadFitnessSettings();
   </script>
 </body>
 </html>

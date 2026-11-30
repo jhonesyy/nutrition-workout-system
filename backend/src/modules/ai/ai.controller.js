@@ -61,7 +61,18 @@ exports.generateMealPlan = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Incomplete profile. Please update age, sex, height, weight, and activity level first.' });
     }
 
-    const plan = await generateMealPlan(finalProfile);
+    const mealRequest = typeof overrides.mealRequest === 'string'
+      ? overrides.mealRequest.trim()
+      : '';
+
+    if (mealRequest.length > 600) {
+      return res.status(400).json({
+        success: false,
+        message: 'Custom meal request must be 600 characters or fewer.'
+      });
+    }
+
+    const plan = await generateMealPlan(finalProfile, mealRequest);
 
     try {
       await pool.query(

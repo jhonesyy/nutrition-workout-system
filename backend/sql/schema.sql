@@ -218,26 +218,6 @@ CREATE TABLE IF NOT EXISTS health_activity_logs (
 CREATE INDEX IF NOT EXISTS idx_health_activity_user_date
   ON health_activity_logs (user_id, log_date DESC);
 
--- ------------------------------------------------------------
--- 9. MINIGAME QUIZZES
--- ------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS minigame_quizzes (
-  id             SERIAL PRIMARY KEY,
-  exercise_id    INTEGER,
-  question       TEXT         NOT NULL,
-  options        JSONB        NOT NULL,
-  correct_index  INTEGER      NOT NULL,
-  explanation    TEXT,
-  points_reward  INTEGER      NOT NULL DEFAULT 5,
-  created_at     TIMESTAMPTZ  NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
-  CONSTRAINT minigame_quizzes_exercise_fk
-    FOREIGN KEY (exercise_id) REFERENCES exercises (id) ON DELETE SET NULL,
-  CONSTRAINT minigame_quizzes_correct_check CHECK (correct_index >= 0),
-  CONSTRAINT minigame_quizzes_points_check CHECK (points_reward >= 0)
-);
-
-CREATE INDEX IF NOT EXISTS idx_minigame_quizzes_exercise
-  ON minigame_quizzes (exercise_id);
 
 COMMIT;

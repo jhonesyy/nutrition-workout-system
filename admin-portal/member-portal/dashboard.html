@@ -1,120 +1,508 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Dashboard | NutriFit Member</title>
+  <meta name="theme-color" content="#090d0b" />
+  <title>Dashboard | NutriFit</title>
   <link rel="stylesheet" href="style.css" />
+
+  <style>
+    .dashboard-header {
+      margin-bottom: 28px;
+    }
+
+    .dashboard-header h1 {
+      margin-bottom: 5px;
+    }
+
+    .dashboard-subtitle {
+      color: var(--muted);
+      margin: 0;
+    }
+
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+
+    .dashboard-stat {
+      position: relative;
+      min-height: 145px;
+      margin: 0;
+      overflow: hidden;
+    }
+
+    .stat-label {
+      color: var(--muted);
+      font-size: 0.84rem;
+      font-weight: 600;
+      margin-bottom: 17px;
+    }
+
+    .stat-value {
+      margin-bottom: 8px;
+    }
+
+    .stat-decoration {
+      position: absolute;
+      top: 18px;
+      right: 18px;
+      width: 38px;
+      height: 38px;
+      display: grid;
+      place-items: center;
+      border-radius: 12px;
+      font-size: 19px;
+      font-weight: 800;
+    }
+
+    .decoration-green {
+      background: rgba(182, 243, 107, 0.13);
+      color: var(--accent);
+    }
+
+    .decoration-purple {
+      background: rgba(167, 139, 250, 0.13);
+      color: var(--purple);
+    }
+
+    .decoration-orange {
+      background: rgba(251, 146, 60, 0.13);
+      color: var(--orange);
+    }
+
+    .decoration-yellow {
+      background: rgba(250, 204, 21, 0.13);
+      color: var(--yellow);
+    }
+
+    .dashboard-content {
+      display: grid;
+      grid-template-columns: minmax(0, 1.5fr) minmax(260px, 1fr);
+      gap: 18px;
+      align-items: stretch;
+    }
+
+    .dashboard-content .card {
+      margin: 0;
+    }
+
+    .section-heading {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+
+    .section-heading h2 {
+      margin: 0;
+    }
+
+    .section-link {
+      font-size: 0.82rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .nutrition-number {
+      font-size: 2rem;
+      font-weight: 850;
+      letter-spacing: -1px;
+      color: var(--accent);
+      margin: 8px 0 0;
+    }
+
+    .nutrition-description {
+      color: var(--muted);
+      font-size: 0.86rem;
+    }
+
+    .nutrition-progress {
+      height: 12px;
+      margin: 17px 0 12px;
+    }
+
+    .nutrition-progress > span {
+      background: linear-gradient(90deg, #8bdc47, #c5f77d);
+    }
+
+    .nutrition-macros {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 22px;
+    }
+
+    .macro-item {
+      background: #0c130f;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+    }
+
+    .macro-item strong {
+      display: block;
+      font-size: 1.05rem;
+      margin-bottom: 3px;
+    }
+
+    .macro-item span {
+      color: var(--muted);
+      font-size: 0.76rem;
+    }
+
+    .health-panel {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .health-status {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--accent-soft);
+      border: 1px solid rgba(182, 243, 107, 0.18);
+      border-radius: 12px;
+      padding: 14px;
+      margin-top: auto;
+    }
+
+    .health-status-indicator {
+      width: 9px;
+      height: 9px;
+      flex: 0 0 9px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    .health-status-text {
+      color: var(--accent);
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+
+    .health-description {
+      color: var(--muted);
+      font-size: 0.88rem;
+      margin: 0 0 20px;
+    }
+
+    @media (max-width: 1100px) {
+      .dashboard-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 800px) {
+      .dashboard-content {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .dashboard-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+
+      .dashboard-stat {
+        min-height: 130px;
+        padding: 15px;
+      }
+
+      .stat-decoration {
+        width: 30px;
+        height: 30px;
+        top: 13px;
+        right: 13px;
+        font-size: 15px;
+      }
+
+      .stat-value {
+        font-size: 1.45rem;
+      }
+
+      .nutrition-macros {
+        gap: 6px;
+      }
+
+      .macro-item {
+        padding: 9px;
+      }
+    }
+  </style>
 </head>
+
 <body>
   <div class="app" id="app">
     <main class="main">
-      <div class="topbar">
-        <h1>Dashboard</h1>
-        <div id="userChip" class="muted">Member</div>
-      </div>
 
-      <div class="grid">
-        <div class="card">
-          <h3>Calories Target</h3>
-          <div class="stat-value" id="statCalories">â€”</div>
+      <header class="dashboard-header">
+        <div class="topbar">
+          <div>
+            <h1>Dashboard</h1>
+            <p class="dashboard-subtitle">
+              Track your nutrition, activity, and fitness progress.
+            </p>
+          </div>
+          <div id="userChip" class="muted">Member</div>
         </div>
-        <div class="card">
-          <h3>Steps Today</h3>
-          <div class="stat-value" id="statSteps">â€”</div>
-        </div>
-        <div class="card">
-          <h3>Active kcal</h3>
-          <div class="stat-value" id="statActive">â€”</div>
-        </div>
-        <div class="card">
-          <h3>Loyalty pts</h3>
-          <div class="stat-value" id="statLoyalty">â€”</div>
-        </div>
-      </div>
+      </header>
 
-      <div class="card">
-        <h2>Today's Nutrition</h2>
-        <div class="muted" id="nutritionStatus">Loading...</div>
-        <div class="progress"><span id="barCalories" style="width:0%"></span></div>
-        <div class="muted" id="nutritionText">â€”</div>
-      </div>
+      <!-- DAILY STATISTICS -->
+      <section class="dashboard-grid">
 
-      <div class="card">
-        <h2>Health Sync Status</h2>
-        <p class="muted">
-          Activity tracking is manual. Enter your daily steps and active calories
-          on the <a href="health.html">Health Sync</a> page.
-        </p>
-        <div class="stat-value" id="syncStatus" style="font-size:1.2rem; margin-top:8px;">Manual entry available</div>
-      </div>
+        <div class="card dashboard-stat">
+          <div class="stat-decoration decoration-green">K</div>
+          <div class="stat-label">Daily Calories Target</div>
+          <div class="stat-value" id="statCalories">—</div>
+          <div class="muted">kcal per day</div>
+        </div>
+
+        <div class="card dashboard-stat">
+          <div class="stat-decoration decoration-purple">S</div>
+          <div class="stat-label">Steps Today</div>
+          <div class="stat-value" id="statSteps">—</div>
+          <div class="muted">Daily movement</div>
+        </div>
+
+        <div class="card dashboard-stat">
+          <div class="stat-decoration decoration-orange">A</div>
+          <div class="stat-label">Active Calories</div>
+          <div class="stat-value" id="statActive">—</div>
+          <div class="muted">kcal burned</div>
+        </div>
+
+        <div class="card dashboard-stat">
+          <div class="stat-decoration decoration-yellow">P</div>
+          <div class="stat-label">Loyalty Points</div>
+          <div class="stat-value" id="statLoyalty">—</div>
+          <div class="muted">Available points</div>
+        </div>
+
+      </section>
+
+      <!-- MAIN DASHBOARD CONTENT -->
+      <section class="dashboard-content">
+
+        <!-- NUTRITION -->
+        <div class="card">
+          <div class="section-heading">
+            <h2>Today's Nutrition</h2>
+            <a href="nutrition.html" class="section-link">View Nutrition</a>
+          </div>
+
+          <div class="muted" id="nutritionStatus">Loading nutrition...</div>
+
+          <div class="nutrition-number" id="nutritionCalories">0 kcal</div>
+
+          <div class="nutrition-description">
+            Calories consumed today
+          </div>
+
+          <div class="progress nutrition-progress">
+            <span id="barCalories" style="width: 0%"></span>
+          </div>
+
+          <div class="muted" id="nutritionGoal">
+            Daily calorie target: Loading...
+          </div>
+
+          <div class="nutrition-macros">
+            <div class="macro-item">
+              <strong id="macroProtein">0g</strong>
+              <span>Protein</span>
+            </div>
+
+            <div class="macro-item">
+              <strong id="macroCarbs">0g</strong>
+              <span>Carbs</span>
+            </div>
+
+            <div class="macro-item">
+              <strong id="macroFat">0g</strong>
+              <span>Fat</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- HEALTH SYNC -->
+        <div class="card health-panel">
+          <div class="section-heading">
+            <h2>Health Sync</h2>
+          </div>
+
+          <p class="health-description">
+            Monitor your daily activity. Enter your steps and active calories
+            manually through the Health Sync page.
+          </p>
+
+          <div
+            class="stat-value"
+            id="syncStatus"
+            style="font-size: 1.2rem; margin-bottom: 18px;"
+          >
+            Manual entry available
+          </div>
+
+          <div class="health-status">
+            <span class="health-status-indicator"></span>
+            <span class="health-status-text">Activity tracking available</span>
+          </div>
+
+          <a
+            href="health.html"
+            class="btn"
+            style="margin-top: 18px; width: 100%;"
+          >
+            Open Health Sync
+          </a>
+        </div>
+
+      </section>
+
     </main>
   </div>
 
   <script src="api.js"></script>
   <script src="nav.js"></script>
+
   <script>
-    // Inject sidebar and set user chip
+    // Initialize member navigation.
     bootShell('dashboard.html');
 
-    function setText(id, val) {
-      const el = document.getElementById(id);
-      if (el) el.textContent = val ?? 'â€”';
+    function setText(id, value) {
+      const element = document.getElementById(id);
+
+      if (element) {
+        element.textContent = value ?? '—';
+      }
     }
 
     async function loadDashboard() {
-      // 1. Profile / TDEE (calories target)
+
+      // 1. Daily calorie target.
       try {
         const tdee = await apiGet('/users/tdee');
-        const target = tdee?.calculations?.target_calories ?? tdee?.target_calories ?? tdee?.tdee;
-        setText('statCalories', target ? Math.round(target) : 'â€”');
-      } catch { 
-        setText('statCalories', 'â€”'); 
+
+        const target =
+          tdee?.calculations?.target_calories ??
+          tdee?.target_calories ??
+          tdee?.tdee;
+
+        setText(
+          'statCalories',
+          target !== undefined && target !== null
+            ? Math.round(Number(target)).toLocaleString()
+            : '—'
+        );
+
+      } catch (error) {
+        console.error('Calorie target error:', error);
+        setText('statCalories', '—');
       }
 
-      // 2. Loyalty points
+      // 2. Loyalty points.
       try {
         const loyalty = await apiGet('/loyalty/points');
-        setText('statLoyalty', loyalty?.total_points ?? loyalty?.points ?? 'â€”');
-      } catch { 
-        setText('statLoyalty', 'â€”'); 
+
+        const points =
+          loyalty?.total_points ??
+          loyalty?.points;
+
+        setText(
+          'statLoyalty',
+          points !== undefined && points !== null
+            ? Number(points).toLocaleString()
+            : '—'
+        );
+
+      } catch (error) {
+        console.error('Loyalty points error:', error);
+        setText('statLoyalty', '—');
       }
 
-      // 3. Today's meals (nutrition) - FIXED: reads 'consumed' and 'targets' objects
+      // 3. Today's nutrition summary.
       try {
         const summary = await apiGet('/meals/summary') || {};
+
         const consumed = summary.consumed || {};
         const targets = summary.targets || {};
-        
-        const cal = consumed.calories ?? 0;
-        const p = consumed.protein_g ?? 0;
-        const c = consumed.carbs_g ?? 0;
-        const f = consumed.fat_g ?? 0;
-        
-        document.getElementById('nutritionStatus').textContent = 'Meals logged today';
-        document.getElementById('nutritionText').textContent = 
-          `${Math.round(cal)} kcal  |  P ${Math.round(p)}g  |  C ${Math.round(c)}g  |  F ${Math.round(f)}g`;
-        
-        const target = Number(targets.calories) || 2000;
-        const pct = target ? Math.min(100, Math.round((cal / target) * 100)) : 0;
-        document.getElementById('barCalories').style.width = pct + '%';
-      } catch (e) {
-        console.error('Nutrition summary error:', e);
-        document.getElementById('nutritionStatus').textContent = 'Could not load nutrition';
+
+        const calories = Number(consumed.calories) || 0;
+        const protein = Number(consumed.protein_g) || 0;
+        const carbs = Number(consumed.carbs_g) || 0;
+        const fat = Number(consumed.fat_g) || 0;
+
+        const targetCalories = Number(targets.calories) || 2000;
+
+        setText('nutritionStatus', 'Your nutrition summary');
+
+        setText(
+          'nutritionCalories',
+          `${Math.round(calories).toLocaleString()} kcal`
+        );
+
+        setText(
+          'nutritionGoal',
+          `Daily calorie target: ${Math.round(targetCalories).toLocaleString()} kcal`
+        );
+
+        setText('macroProtein', `${Math.round(protein)}g`);
+        setText('macroCarbs', `${Math.round(carbs)}g`);
+        setText('macroFat', `${Math.round(fat)}g`);
+
+        const percentage = Math.min(
+          100,
+          Math.round((calories / targetCalories) * 100)
+        );
+
+        const progressBar = document.getElementById('barCalories');
+
+        if (progressBar) {
+          progressBar.style.width = `${percentage}%`;
+        }
+
+      } catch (error) {
+        console.error('Nutrition summary error:', error);
+
+        setText('nutritionStatus', 'Could not load nutrition data');
+        setText('nutritionCalories', '—');
+        setText('nutritionGoal', 'Nutrition information unavailable');
+
+        setText('macroProtein', '—');
+        setText('macroCarbs', '—');
+        setText('macroFat', '—');
       }
 
-      // 4. Today's health activity
+      // 4. Today's health activity.
       try {
         const activity = await apiGet('/health/today') || {};
-        setText('statSteps', Number(activity.steps) || 0);
-        setText('statActive', Number(activity.active_calories) || 0);
+
+        setText(
+          'statSteps',
+          (Number(activity.steps) || 0).toLocaleString()
+        );
+
+        setText(
+          'statActive',
+          (Number(activity.active_calories) || 0).toLocaleString()
+        );
+
       } catch (error) {
         console.error('Health activity error:', error);
+
         setText('statSteps', 0);
         setText('statActive', 0);
       }
     }
 
+    // Preserve onboarding sequence.
     async function startDashboard() {
       try {
         const nextStep = await getOnboardingNextStep();
@@ -124,10 +512,11 @@
           return;
         }
 
-        loadDashboard();
+        await loadDashboard();
+
       } catch (error) {
         console.error('Onboarding check error:', error);
-        loadDashboard();
+        await loadDashboard();
       }
     }
 
