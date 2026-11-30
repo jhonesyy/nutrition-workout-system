@@ -355,6 +355,9 @@ const getAllowedEquipment = (assessmentEquipment = []) => {
     dumbbell: ['dumbbell', 'dumbbells'],
     dumbbells: ['dumbbell', 'dumbbells'],
     'body only': ['body only', 'bodyweight', 'body weight'],
+    full_gym: ['bands', 'barbell', 'body only', 'bodyweight', 'cable', 'dumbbell', 'dumbbells', 'e-z curl bar', 'flat olympic bench + olympic bar', 'exercise ball', 'foam roll', 'kettlebells', 'machine', 'medicine ball', 'olympic bar', 'power rack + olympic bar', 'pull-up bar', 'bench', 'flat bench', 'incline bench', 'decline bench', 'pull up bar', 'chin-up bar', 'parallel bars', 'dip bars', 'rack', 'power rack', 'smith machine', 'cable machine', 'stability ball', 'box', 'platform', 'elevated platform', 'band', 'resistance band'],
+    machines: ['machine', 'machines'],
+    bands: ['bands', 'band', 'resistance band'],
     bodyweight: ['body only', 'bodyweight', 'body weight']
   };
 
@@ -390,7 +393,7 @@ const hasUnselectedEquipmentRequirement = (
   );
 
   if (!instructions) {
-    return true;
+    return false;
   }
 
   const requirements = [
@@ -436,7 +439,7 @@ const hasUnselectedEquipmentRequirement = (
     },
     {
       pattern: /\b(barbell|olympic bar|ez[- ]curl bar)\b/,
-      allowed: ['barbell', 'olympic bar', 'ez curl bar']
+      allowed: ['barbell', 'olympic bar', 'ez curl bar', 'e-z curl bar']
     },
     {
       pattern: /\b(kettlebell)\b/,
@@ -476,7 +479,7 @@ const isExplosiveExercise = (exercise) => {
   );
 
   const explosivePattern =
-    /\b(jump|jumping|jumped|leap|leaping|hop|hopping|plyometric|explosive)\b/;
+    /\b(jump|jumping|jumped|leap|leaping|hop|hopping|plyometric|explode|explodes|exploded|exploding|explosive|ballistic)\b/;
 
   return (
     explosivePattern.test(name) ||
@@ -947,6 +950,14 @@ const recommendWorkouts = async (userId, forceRefresh = false) => {
       return false;
     }
 
+    const exerciseName = normalize(exercise.name);
+    const recoveryPattern =
+      /\b(smr|foam roll|foam rolling|self myofascial release|stretching|static stretch|mobility drill|standing pelvic tilt)\b/;
+
+    if (recoveryPattern.test(exerciseName)) {
+      return false;
+    }
+
     return true;
   });
 
@@ -1009,6 +1020,17 @@ const recommendWorkouts = async (userId, forceRefresh = false) => {
       score += 2;
     }
 
+    const equipment = normalize(exercise.equipment);
+    const isBodyweightEquipment = [
+      "body only",
+      "bodyweight",
+      "body weight"
+    ].includes(equipment);
+
+    if (allowedEquipment.has(equipment) && !isBodyweightEquipment) {
+      score += 4;
+    }
+
     if (isBulk && [
       'chest',
       'middle back',
@@ -1065,53 +1087,169 @@ const recommendWorkouts = async (userId, forceRefresh = false) => {
     // Add only supplemental groups that have eligible exercises.
     const uniqueTargetGroups = [...new Set(targetGroups)];
 
-    for (const targetGroup of uniqueTargetGroups) {
-      const candidates = eligible
-        .filter((exercise) => {
-          return (
-            normalize(exercise.muscle_group) === targetGroup &&
-            !usedExerciseIds.has(Number(exercise.id))
-          );
-        })
-        .sort((a, b) => {
-          const scoreDifference =
-            scoreExercise(b, targetGroup, index) -
-            scoreExercise(a, targetGroup, index);
+    const exercisesPerGroup = {
+      chest: 2,
+      'middle back': 2,
+      quadriceps: 2,
+      hamstrings: 2,
+      shoulders: 1,
+      biceps: 1,
+      triceps: 1,
+      glutes: 1,
+      abdominals: 1,
+      calves: 1,
+      'lower back': 1
+    };
 
-          if (scoreDifference !== 0) {
-            return scoreDifference;
+    const selectedMovementKeys = new Set();
+
+    for (const targetGroup of uniqueTargetGroups) {
+      const targetCount = exercisesPerGroup[targetGroup] || 1;
+
+      for (let slot = 0; slot < targetCount; slot += 1) {
+        const candidates = eligible
+          .filter((exercise) => {
+            return (
+              normalize(exercise.muscle_group) === targetGroup &&
+              !usedExerciseIds.has(Number(exercise.id))
+            );
+          })
+          .sort((a, b) => {
+            const scoreDifference =
+              scoreExercise(b, targetGroup, index) -
+              scoreExercise(a, targetGroup, index);
+
+            if (scoreDifference !== 0) {
+              return scoreDifference;
+            }
+
+            return Number(a.id) - Number(b.id);
+          });
+
+        const selected = candidates.find((exercise) => {
+          const name = normalize(exercise.name);
+
+          const movementKey = /\bgood morning\b/.test(name)
+            ? 'good_morning'
+            : name
+                .replace(/\([^)]*\)/g, '')
+                .replace(/\b(with|using|standing|seated|lying|incline|decline)\b/g, '')
+                .replace(/[^a-z0-9]+/g, ' ')
+                .trim();
+
+          if (selectedMovementKeys.has(movementKey)) {
+            return false;
           }
 
-          return Number(a.id) - Number(b.id);
+          if (
+            targetGroup === 'shoulders' &&
+            ['upperA', 'upperB'].includes(templateKey) &&
+            slot === 0
+          ) {
+            const rearDeltPattern =
+              /\b(rear delt|reverse fly|reverse flye|face pull)\b/;
+
+            if (!rearDeltPattern.test(name)) {
+              return false;
+            }
+          }
+
+          return true;
         });
 
-      const selected = candidates[0];
+        if (!selected) {
+          if (
+            targetGroup === 'shoulders' &&
+            ['upperA', 'upperB'].includes(templateKey) &&
+            slot === 0
+          ) {
+            const fallback = candidates.find((exercise) => {
+              const name = normalize(exercise.name);
+              const key = /\bgood morning\b/.test(name)
+                ? 'good_morning'
+                : name
+                    .replace(/\([^)]*\)/g, '')
+                    .replace(/\b(with|using|standing|seated|lying|incline|decline)\b/g, '')
+                    .replace(/[^a-z0-9]+/g, ' ')
+                    .trim();
 
-      if (!selected) continue;
+              return !selectedMovementKeys.has(key);
+            });
 
-      usedExerciseIds.add(Number(selected.id));
+            if (fallback) {
+              usedExerciseIds.add(Number(fallback.id));
+              const fallbackName = normalize(fallback.name);
+              const fallbackKey = /\bgood morning\b/.test(fallbackName)
+                ? 'good_morning'
+                : fallbackName
+                    .replace(/\([^)]*\)/g, '')
+                    .replace(/\b(with|using|standing|seated|lying|incline|decline)\b/g, '')
+                    .replace(/[^a-z0-9]+/g, ' ')
+                    .trim();
 
-      weeklyMuscleCounts.set(
-        targetGroup,
-        (weeklyMuscleCounts.get(targetGroup) || 0) + 1
-      );
+              selectedMovementKeys.add(fallbackKey);
 
-      const prescription = getPrescription(selected, experience);
+              const prescription = getPrescription(fallback, experience);
 
-      dayExercises.push({
-        id: selected.id,
-        name: Number(selected.id) === 16
-          ? 'Bicycle Crunch'
-          : selected.name,
-        muscle_group: selected.muscle_group,
-        equipment: selected.equipment,
-        difficulty: selected.difficulty,
-        video_url: selected.video_url || null,
-        sets: prescription.sets,
-        reps: prescription.reps,
-        rest_seconds: prescription.rest_seconds,
-        instructions: getExerciseInstructions(selected)
-      });
+              dayExercises.push({
+                id: fallback.id,
+                name: fallback.name,
+                muscle_group: fallback.muscle_group,
+                equipment: fallback.equipment,
+                difficulty: fallback.difficulty,
+                video_url: fallback.video_url || null,
+                sets: prescription.sets,
+                reps: prescription.reps,
+                rest_seconds: prescription.rest_seconds,
+                instructions: getExerciseInstructions(fallback)
+              });
+
+              weeklyMuscleCounts.set(
+                targetGroup,
+                (weeklyMuscleCounts.get(targetGroup) || 0) + 1
+              );
+            }
+          }
+
+          break;
+        }
+
+        usedExerciseIds.add(Number(selected.id));
+
+        const selectedName = normalize(selected.name);
+
+        const selectedKey = /\bgood morning\b/.test(selectedName)
+          ? 'good_morning'
+          : selectedName
+              .replace(/\([^)]*\)/g, '')
+              .replace(/\b(with|using|standing|seated|lying|incline|decline)\b/g, '')
+              .replace(/[^a-z0-9]+/g, ' ')
+              .trim();
+
+        selectedMovementKeys.add(selectedKey);
+
+        weeklyMuscleCounts.set(
+          targetGroup,
+          (weeklyMuscleCounts.get(targetGroup) || 0) + 1
+        );
+
+        const prescription = getPrescription(selected, experience);
+
+        dayExercises.push({
+          id: selected.id,
+          name: Number(selected.id) === 16
+            ? 'Bicycle Crunch'
+            : selected.name,
+          muscle_group: selected.muscle_group,
+          equipment: selected.equipment,
+          difficulty: selected.difficulty,
+          video_url: selected.video_url || null,
+          sets: prescription.sets,
+          reps: prescription.reps,
+          rest_seconds: prescription.rest_seconds,
+          instructions: getExerciseInstructions(selected)
+        });
+      }
     }
 
     const warmup = [
