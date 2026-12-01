@@ -76,3 +76,111 @@
 .message { margin-top: 15px; font-weight: 600; display: none; }
 .message.success { color: #28a745; display: block; }
 .message.error { color: #dc3545; display: block; }
+/* NutriFit Admin AI Settings responsive layout */
+body {
+  min-height: 100vh;
+  background: #f3f7f3;
+}
+
+.admin-header {
+  position: relative;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 20px clamp(16px, 4vw, 42px);
+  background: #14291b;
+}
+
+.admin-header h1 {
+  color: #fff;
+  font-size: clamp(20px, 3vw, 26px);
+}
+
+.back-btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 8px 13px;
+  border: 1px solid rgba(255,255,255,.2);
+  border-radius: 8px;
+  color: #c7f49d;
+}
+
+.admin-content {
+  width: min(100% - 32px, 1100px);
+  margin: 28px auto;
+  padding: 0;
+}
+
+.metrics-section,
+.config-section {
+  border: 1px solid #e1e9e1;
+  border-radius: 14px;
+  box-shadow: 0 8px 28px rgba(25, 55, 30, .05);
+}
+
+.metrics-section h2,
+.config-section h2 {
+  color: #213b27;
+}
+
+.metric-card {
+  border-radius: 12px;
+}
+
+.config-section select {
+  max-width: 100%;
+  min-height: 44px;
+}
+
+.checkbox-group {
+  gap: 12px 22px;
+}
+
+.checkbox-group label {
+  min-height: 36px;
+}
+
+.save-btn {
+  min-height: 44px;
+  border-radius: 9px;
+  background: #315f2e;
+}
+
+.save-btn:hover {
+  background: #244a23;
+}
+
+@media (max-width: 600px) {
+  .admin-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .admin-content {
+    width: calc(100% - 24px);
+    margin: 16px auto;
+  }
+
+  .metrics-section,
+  .config-section {
+    padding: 17px;
+    margin-bottom: 16px;
+  }
+
+  .metrics-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .metric-stat {
+    font-size: 25px;
+  }
+
+  .checkbox-group {
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .save-btn {
+    width: 100%;
+  }
+}
