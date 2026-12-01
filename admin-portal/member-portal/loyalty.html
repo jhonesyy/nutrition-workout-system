@@ -1,11 +1,110 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Loyalty | NutriFit</title>
   <link rel="stylesheet" href="style.css" />
+
+  <style>
+    .earn-intro {
+      margin-bottom: 18px;
+      line-height: 1.6;
+    }
+
+    .earn-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 16px;
+    }
+
+    .earn-item {
+      min-width: 0;
+      padding: 18px;
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      background: var(--card);
+    }
+
+    .earn-item h3 {
+      margin: 0 0 8px;
+    }
+
+    .earn-points {
+      margin: 8px 0;
+      color: var(--accent);
+      font-size: 27px;
+      font-weight: 800;
+    }
+
+    .earn-item p {
+      margin: 6px 0;
+      line-height: 1.55;
+    }
+
+    .earn-note {
+      margin-top: 16px;
+      padding: 13px 15px;
+      border-left: 4px solid var(--accent);
+      border-radius: 8px;
+      background: var(--surface, var(--card));
+      line-height: 1.6;
+    }
+
+    .difficulty-list {
+      display: grid;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .difficulty-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+    }
+
+    .difficulty-row strong {
+      font-size: 17px;
+    }
+
+    .difficulty-points {
+      color: var(--accent);
+      font-size: 19px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    .table-wrap table {
+      min-width: 580px;
+      width: 100%;
+    }
+
+    @media (max-width: 600px) {
+      .earn-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .earn-item {
+        padding: 15px;
+      }
+
+      .earn-points {
+        font-size: 24px;
+      }
+    }
+  </style>
 </head>
+
 <body>
   <div class="app" id="app">
     <main class="main">
@@ -16,51 +115,157 @@
 
       <div class="grid">
         <div class="card">
-          <h3>Balance</h3>
+          <h3>Available balance</h3>
           <div class="stat-value" id="bal">—</div>
+          <p class="muted">Points you can spend on rewards</p>
         </div>
+
         <div class="card">
-          <h3>Lifetime</h3>
+          <h3>Lifetime points</h3>
           <div class="stat-value" id="life">—</div>
+          <p class="muted">Total points earned over time</p>
         </div>
       </div>
 
-      <div class="card">
-        <h2>Scan / paste reward QR</h2>
-        <p class="muted">
-          Admin generates a reward QR in the Admin Portal. Paste the token here (or use a phone camera
-          scanner that fills this field). This calls <code>POST /api/loyalty/scan-reward</code>.
+      <!-- HOW TO EARN POINTS -->
+      <section class="card">
+        <h2>How to Earn Points</h2>
+        <p class="muted earn-intro">
+          Earn NutriFit points by reaching your daily step goal
+          and completing your weekly workout challenges.
+          Complete activities to automatically receive points.
         </p>
-        <label>QR token</label>
-        <textarea id="qr_token" rows="3" placeholder="Paste qr_token from scanned QR"></textarea>
-        <button class="btn" type="button" id="btnScan">Redeem reward</button>
+
+        <div class="earn-grid">
+          <div class="earn-item">
+            <h3>Daily Step Goal</h3>
+            <div class="earn-points">+20 points</div>
+            <p><strong>Target: 8,000 steps in one day</strong></p>
+            <p class="muted">
+              Record or sync your daily steps through the Health
+              page. Once you reach 8,000 steps, you can earn
+              20 points.
+            </p>
+            <p class="muted">
+              The daily step reward can only be awarded once per day.
+            </p>
+          </div>
+
+          <div class="earn-item">
+            <h3>Weekly Workout Challenges</h3>
+            <p>
+              Complete the required number of workout days
+              shown in your active weekly challenges.
+            </p>
+
+            <div class="difficulty-list">
+              <div class="difficulty-row">
+                <strong>Easy</strong>
+                <span class="difficulty-points">+10 points</span>
+              </div>
+
+              <div class="difficulty-row">
+                <strong>Medium</strong>
+                <span class="difficulty-points">+20 points</span>
+              </div>
+
+              <div class="difficulty-row">
+                <strong>Hard</strong>
+                <span class="difficulty-points">+35 points</span>
+              </div>
+            </div>
+
+            <p class="muted">
+              Each completed challenge awards its points once.
+            </p>
+          </div>
+        </div>
+
+        <div class="earn-note">
+          <strong>How to complete workout challenges</strong>
+          <ol>
+            <li>Open your Weekly Challenges page.</li>
+            <li>Check the required workout days for each challenge.</li>
+            <li>Complete and save your workouts in NutriFit.</li>
+            <li>Your challenge progress updates from your workout logs.</li>
+            <li>Reach the required number of workout days to receive the points.</li>
+          </ol>
+        </div>
+
+        <p class="muted" style="margin-top:14px">
+          Challenge requirements depend on your workout assessment
+          and weekly training schedule. Check your active challenges
+          for your exact targets.
+        </p>
+      </section>
+
+      <section class="card">
+        <h2>Available rewards</h2>
+        <p class="muted">
+          Use your available points to claim rewards from the gym.
+        </p>
+        <div id="rewardsBox" class="muted">Loading...</div>
+      </section>
+
+      <section class="card">
+        <h2>Redeem a reward</h2>
+        <p class="muted">
+          Ask gym staff for the QR token generated in the Admin Portal.
+          Paste the token below to claim the reward using your points.
+        </p>
+
+        <label for="qr_token">QR token</label>
+        <textarea
+          id="qr_token"
+          rows="3"
+          placeholder="Paste QR token here"
+        ></textarea>
+
+        <button class="btn" type="button" id="btnScan">
+          Redeem reward
+        </button>
+
         <p class="msg" id="scanMsg"></p>
-      </div>
+      </section>
 
-      <div class="card">
-        <h2>Available rewards (catalog)</h2>
-        <div id="rewardsBox" class="muted">Loading…</div>
-      </div>
-
-      <div class="card">
+      <section class="card">
         <h2>Transaction history</h2>
-        <table>
-          <thead><tr><th>When</th><th>Type</th><th>Points</th><th>Note</th></tr></thead>
-          <tbody id="txBody"><tr><td colspan="4">Loading…</td></tr></tbody>
-        </table>
-      </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>When</th>
+                <th>Type</th>
+                <th>Points</th>
+                <th>Note</th>
+              </tr>
+            </thead>
+            <tbody id="txBody">
+              <tr>
+                <td colspan="4">Loading...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
     </main>
   </div>
+
   <script src="api.js"></script>
   <script src="nav.js"></script>
+
   <script>
     bootShell('loyalty.html');
 
     async function loadPoints() {
       try {
         const p = await apiGet('/loyalty/points');
-        document.getElementById('bal').textContent = p.total_points ?? p.points ?? 0;
-        document.getElementById('life').textContent = p.lifetime_points ?? '—';
+
+        document.getElementById('bal').textContent =
+          p.total_points ?? p.points ?? 0;
+
+        document.getElementById('life').textContent =
+          p.lifetime_points ?? '—';
       } catch (e) {
         document.getElementById('bal').textContent = '—';
       }
@@ -69,19 +274,28 @@
     async function loadHistory() {
       try {
         const data = await apiGet('/loyalty/history');
-        const rows = Array.isArray(data) ? data : (data.history || data.transactions || []);
+        const rows = Array.isArray(data)
+          ? data
+          : (data.history || data.transactions || []);
+
         const body = document.getElementById('txBody');
+
         if (!rows.length) {
-          body.innerHTML = '<tr><td colspan="4">No transactions</td></tr>';
+          body.innerHTML =
+            '<tr><td colspan="4">No transactions yet</td></tr>';
           return;
         }
+
         body.innerHTML = rows.map(r => `
           <tr>
-            <td>${r.created_at ? new Date(r.created_at).toLocaleString() : '—'}</td>
+            <td>${r.created_at
+              ? new Date(r.created_at).toLocaleString()
+              : '—'}</td>
             <td>${r.type || '—'}</td>
             <td>${r.points ?? '—'}</td>
             <td>${r.description || '—'}</td>
-          </tr>`).join('');
+          </tr>
+        `).join('');
       } catch (e) {
         document.getElementById('txBody').innerHTML =
           `<tr><td colspan="4">${e.message}</td></tr>`;
@@ -90,16 +304,24 @@
 
     async function loadRewards() {
       try {
-        // public or auth gym rewards list
         const data = await apiGet('/gym/rewards');
-        const rows = Array.isArray(data) ? data : (data.rewards || []);
+
+        const rows = Array.isArray(data)
+          ? data
+          : (data.rewards || []);
+
         const active = rows.filter(r => r.is_active !== false);
-        document.getElementById('rewardsBox').innerHTML = active.length
-          ? active.map(r =>
-              `<div style="margin:6px 0"><strong>${r.name}</strong> · ${r.points_required} pts
-               <div class="muted">${r.description || ''}</div></div>`
-            ).join('')
-          : 'No active rewards';
+
+        document.getElementById('rewardsBox').innerHTML =
+          active.length
+            ? active.map(r => `
+                <div style="margin:12px 0">
+                  <strong>${r.name}</strong>
+                  · ${r.points_required} pts
+                  <div class="muted">${r.description || ''}</div>
+                </div>
+              `).join('')
+            : 'No active rewards';
       } catch (e) {
         document.getElementById('rewardsBox').textContent =
           'Could not load catalog: ' + e.message;
@@ -109,15 +331,21 @@
     document.getElementById('btnScan').onclick = async () => {
       const msg = document.getElementById('scanMsg');
       const token = document.getElementById('qr_token').value.trim();
+
       if (!token) {
         msg.className = 'msg err';
         msg.textContent = 'Paste a QR token first';
         return;
       }
+
       try {
-        const res = await apiPost('/loyalty/scan-reward', { qr_token: token });
+        const res = await apiPost('/loyalty/scan-reward', {
+          qr_token: token
+        });
+
         msg.className = 'msg ok';
         msg.textContent = res.message || 'Reward claimed';
+
         loadPoints();
         loadHistory();
       } catch (err) {
