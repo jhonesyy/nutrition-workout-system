@@ -260,3 +260,50 @@
     font-size: .8rem;
   }
 }
+
+/* ============================================================
+   SYSTEM MODE STYLES
+   ============================================================ */
+
+.system-mode-return {
+  padding: 8px 12px;
+  border: 1px solid rgba(184,243,108,.35) !important;
+  border-radius: 8px;
+  background: rgba(184,243,108,.1) !important;
+  color: var(--accent) !important;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.system-mode-return:hover {
+  background: rgba(184,243,108,.2) !important;
+}
+
+.system-mode-return[hidden] {
+  display: none !important;
+}
+
+.system-image-message {
+  max-width: min(85%, 480px);
+  padding: 10px;
+}
+
+.system-image-message img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 420px;
+  object-fit: contain;
+  border-radius: 10px;
+}
+
+@media (max-width: 560px) {
+  .system-image-message {
+    max-width: 94%;
+  }
+
+  .system-mode-return {
+    padding: 7px 9px;
+    font-size: 11px;
+  }
+}

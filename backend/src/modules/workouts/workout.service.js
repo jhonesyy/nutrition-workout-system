@@ -759,6 +759,19 @@ const getWeeklyTemplates = (days) => {
 // EXERCISE PRESCRIPTION
 // ======================
 
+const getMovementPattern = (exerciseName) => {
+  const name = normalize(exerciseName);
+
+  if (/\b(deadlifts?|romanian deadlifts?|stiff leg|stiff-legged|good mornings?|pull throughs?|pull-throughs?|hip hinge|back extensions?)\b/.test(name)) {
+    return 'hip_hinge';
+  }
+
+  return name
+    .replace(/\([^)]*\)/g, '')
+    .replace(/\b(with|using|standing|seated|lying|incline|decline)\b/g, '')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+};
 const getPrescription = (exercise, experience) => {
   const difficulty = normalize(exercise.difficulty);
   const defaultSets = parseFirstNumber(exercise.default_sets, 0);
@@ -951,6 +964,14 @@ const recommendWorkouts = async (userId, forceRefresh = false) => {
     }
 
     const exerciseName = normalize(exercise.name);
+    if (experience === 'beginner') {
+      const beginnerTechnicalPattern =
+        /\b(snatch|jerk)\b|\b(power clean|hang power clean)\b|\bwith chains?\b|\b(reverse band|reverse-band)\b|\bdeficit deadlift\b|\bgood mornings?\b/;
+
+      if (beginnerTechnicalPattern.test(exerciseName)) {
+        return false;
+      }
+    }
     const recoveryPattern =
       /\b(smr|foam roll|foam rolling|self myofascial release|stretching|static stretch|mobility drill|standing pelvic tilt|hug a ball)\b/;
 
@@ -982,6 +1003,7 @@ const recommendWorkouts = async (userId, forceRefresh = false) => {
   const usedExerciseIds = new Set();
   const weeklyMuscleCounts = new Map();
   const refreshRandomScores = new Map();
+  let weeklyBeginnerDeadliftUsed = false;
 
   // Supplemental muscle groups improve coverage when eligible.
   const supplementalGroups = {
@@ -1129,13 +1151,14 @@ const recommendWorkouts = async (userId, forceRefresh = false) => {
         const selected = candidates.find((exercise) => {
           const name = normalize(exercise.name);
 
-          const movementKey = /\bgood morning\b/.test(name)
-            ? 'good_morning'
-            : name
-                .replace(/\([^)]*\)/g, '')
-                .replace(/\b(with|using|standing|seated|lying|incline|decline)\b/g, '')
-                .replace(/[^a-z0-9]+/g, ' ')
-                .trim();
+          const movementKey = getMovementPattern(exercise.name);
+          if (
+            experience === 'beginner' &&
+            weeklyBeginnerDeadliftUsed &&
+            /\bdeadlifts?\b/.test(name)
+          ) {
+            return false;
+          }
 
           if (selectedMovementKeys.has(movementKey)) {
             return false;
@@ -1165,13 +1188,7 @@ const recommendWorkouts = async (userId, forceRefresh = false) => {
           ) {
             const fallback = candidates.find((exercise) => {
               const name = normalize(exercise.name);
-              const key = /\bgood morning\b/.test(name)
-                ? 'good_morning'
-                : name
-                    .replace(/\([^)]*\)/g, '')
-                    .replace(/\b(with|using|standing|seated|lying|incline|decline)\b/g, '')
-                    .replace(/[^a-z0-9]+/g, ' ')
-                    .trim();
+              const key = getMovementPattern(exercise.name);
 
               return !selectedMovementKeys.has(key);
             });
@@ -1179,13 +1196,7 @@ const recommendWorkouts = async (userId, forceRefresh = false) => {
             if (fallback) {
               usedExerciseIds.add(Number(fallback.id));
               const fallbackName = normalize(fallback.name);
-              const fallbackKey = /\bgood morning\b/.test(fallbackName)
-                ? 'good_morning'
-                : fallbackName
-                    .replace(/\([^)]*\)/g, '')
-                    .replace(/\b(with|using|standing|seated|lying|incline|decline)\b/g, '')
-                    .replace(/[^a-z0-9]+/g, ' ')
-                    .trim();
+              const fallbackKey = getMovementPattern(fallback.name);
 
               selectedMovementKeys.add(fallbackKey);
 
@@ -1218,13 +1229,13 @@ const recommendWorkouts = async (userId, forceRefresh = false) => {
 
         const selectedName = normalize(selected.name);
 
-        const selectedKey = /\bgood morning\b/.test(selectedName)
-          ? 'good_morning'
-          : selectedName
-              .replace(/\([^)]*\)/g, '')
-              .replace(/\b(with|using|standing|seated|lying|incline|decline)\b/g, '')
-              .replace(/[^a-z0-9]+/g, ' ')
-              .trim();
+        const selectedKey = getMovementPattern(selected.name);
+        if (
+          experience === 'beginner' &&
+          /\bdeadlifts?\b/.test(selectedName)
+        ) {
+          weeklyBeginnerDeadliftUsed = true;
+        }
 
         selectedMovementKeys.add(selectedKey);
 

@@ -628,7 +628,8 @@
           box.innerHTML = '<p class="muted">Loading recommendations...</p>';
 
           try {
-            const data = await apiGet('/meals/recommend') || {};
+            const response = await apiGet('/meals/recommend');
+            const data = response?.data || response || {};
             const groups = Array.isArray(data.recommendations)
               ? data.recommendations
               : [];
@@ -637,7 +638,11 @@
 
             if (!groups.length) {
               box.innerHTML =
-                '<p class="muted">No recommendations yet. Complete your profile first.</p>';
+                `<div class="empty-state">
+  <strong>Complete your profile to get food recommendations</strong>
+  <p>NutriFit needs your profile information and nutrition goals to recommend foods that match your needs and dietary restrictions.</p>
+  <a class="btn" href="profile.html">Complete your profile &rarr;</a>
+</div>`;
               return;
             }
 

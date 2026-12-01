@@ -113,7 +113,7 @@
         const data = await res.json();
         if (!res.ok) throw new Error(data.message || 'Failed to load users');
 
-        const users = data.users || data;
+        const users = data.data?.users || data.users || [];
         if (!users.length) {
           tbody.innerHTML = '<tr><td colspan="6">No users found</td></tr>';
           return;

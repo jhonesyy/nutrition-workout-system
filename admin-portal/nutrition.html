@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -53,7 +53,11 @@
           </div>
           <div class="form-row">
             <input type="number" id="fiber_g" placeholder="Fiber (g)" step="0.1" min="0" />
-            <input type="text" id="allergen_tags" placeholder="Allergen tags (comma separated)" />
+            <input type="text" id="allergen_tags" placeholder="Allergens (comma-separated; enter None if none identified)" />
+            <label style="display:flex;align-items:center;gap:8px;min-width:220px;">
+              <input type="checkbox" id="allergen_reviewed" style="width:auto;" />
+              Ingredients and allergen information reviewed
+            </label>
             <button type="submit" class="btn btn-dark" id="submitBtn">Add Food</button>
             <button type="button" class="btn" id="cancelEditBtn" style="display:none;">Cancel</button>
           </div>
@@ -78,11 +82,12 @@
               <th>Carbs</th>
               <th>Fat</th>
               <th>Allergens</th>
+              <th>Review status</th>
               <th>Action</th>
             </tr>
           </thead>
           <tbody id="foodTableBody">
-            <tr><td colspan="9">Loading...</td></tr>
+            <tr><td colspan="10">Loading...</td></tr>
           </tbody>
         </table>
       </section>
@@ -132,6 +137,7 @@
     function resetForm() {
       document.getElementById('foodForm').reset();
       document.getElementById('foodId').value = '';
+      document.getElementById('allergen_reviewed').checked = false;
       document.getElementById('formTitle').textContent = 'Add New Food';
       document.getElementById('submitBtn').textContent = 'Add Food';
       document.getElementById('cancelEditBtn').style.display = 'none';
@@ -141,7 +147,7 @@
     // ---- Load foods ----
     async function loadFoods(search = '') {
       const tbody = document.getElementById('foodTableBody');
-      tbody.innerHTML = '<tr><td colspan="9">Loading...</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="10">Loading...</td></tr>';
 
       try {
         // FIXED: Changed API to API_BASE
@@ -154,10 +160,10 @@
 
         if (!res.ok) throw new Error(data.message || 'Failed to load foods');
 
-        const foods = Array.isArray(data) ? data : (data.foods || data);
+        const foods = Array.isArray(data.data) ? data.data : (data.data?.foods || data.foods || (Array.isArray(data) ? data : []));
 
         if (!foods.length) {
-          tbody.innerHTML = '<tr><td colspan="9">No foods found</td></tr>';
+          tbody.innerHTML = '<tr><td colspan="10">No foods found</td></tr>';
           return;
         }
 
@@ -170,7 +176,8 @@
             <td>${f.protein_g ?? '-'}g</td>
             <td>${f.carbs_g ?? '-'}g</td>
             <td>${f.fat_g ?? '-'}g</td>
-            <td>${(f.allergen_tags || []).join(', ') || 'None'}</td>
+            <td>${(f.allergen_tags || []).filter(tag => String(tag).toLowerCase() !== 'allergen_reviewed').map(tag => String(tag).toLowerCase() === 'none' ? 'None identified' : tag).join(', ') || 'Not classified'}</td>
+            <td>${(f.allergen_tags || []).some(tag => String(tag).toLowerCase() === 'allergen_reviewed') ? ((f.allergen_tags || []).some(tag => String(tag).toLowerCase() !== 'allergen_reviewed') ? 'Reviewed' : 'Invalid review - missing classification') : 'Needs review'}</td>
             <td>
               <button class="btn" onclick='editFood(${JSON.stringify(f).replace(/'/g, "&apos;")})'>Edit</button>
               <button class="btn" onclick="deleteFood(${f.id})" style="margin-left:4px;color:#c62828;">Delete</button>
@@ -178,7 +185,7 @@
           </tr>
         `).join('');
       } catch (err) {
-        tbody.innerHTML = `<tr><td colspan="9" style="color:#c62828;">${err.message}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="10" style="color:#c62828;">${err.message}</td></tr>`;
       }
     }
 
@@ -201,7 +208,27 @@
           .split(',')
           .map(s => s.trim())
           .filter(Boolean)
+          .filter(tag => tag.toLowerCase() !== 'allergen_reviewed')
       };
+      if (document.getElementById('allergen_reviewed').checked) {
+        if (payload.allergen_tags.length === 0) {
+          showMsg('Enter known allergens, or enter None if the food was reviewed and no relevant allergens were identified.', true);
+          return;
+        }
+
+        if (payload.allergen_tags.includes('none') && payload.allergen_tags.length > 1) {
+          showMsg('None cannot be combined with other allergen classifications.', true);
+          return;
+        }
+
+        if (!confirm(
+          'Confirm that you reviewed the food ingredients and allergen information, including relevant cross-contact information. Only confirm if this review was actually completed.'
+        )) {
+          return;
+        }
+
+        payload.allergen_tags.push('allergen_reviewed');
+      }
 
       try {
         // FIXED: Changed API to API_BASE
@@ -236,7 +263,12 @@
       document.getElementById('carbs_g').value = food.carbs_g ?? '';
       document.getElementById('fat_g').value = food.fat_g ?? '';
       document.getElementById('fiber_g').value = food.fiber_g ?? '';
-      document.getElementById('allergen_tags').value = (food.allergen_tags || []).join(', ');
+      document.getElementById('allergen_tags').value =
+        (food.allergen_tags || [])
+          .filter(tag => String(tag).toLowerCase() !== 'allergen_reviewed')
+          .join(', ');
+
+      document.getElementById('allergen_reviewed').checked = (food.allergen_tags || []).some(tag => String(tag).toLowerCase() === 'allergen_reviewed');
 
       document.getElementById('formTitle').textContent = 'Edit Food';
       document.getElementById('submitBtn').textContent = 'Update Food';
@@ -276,3 +308,7 @@
   </script>
 </body>
 </html>
+
+
+
+

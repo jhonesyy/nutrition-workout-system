@@ -19,6 +19,19 @@ router.post('/workout-plan', aiController.generateWorkoutPlan);
 // CHAT & COMPARISON ROUTES (USER ACCESS)
 // ==========================================
 router.post('/chat', aiController.chatWithAI);
+
+// SYSTEM MODE — ADMIN AND SUPER ADMIN ONLY
+router.post(
+  '/system-mode/activate',
+  authorizeRoles('admin', 'super_admin'),
+  aiController.activateSystemMode
+);
+
+router.post(
+  '/system-chat',
+  authorizeRoles('admin', 'super_admin'),
+  aiController.chatWithSystemAI
+);
 router.post('/compare', aiController.compareAI);
 router.get('/history/:conversation_id', aiController.getHistory);
 

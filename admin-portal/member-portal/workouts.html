@@ -1,4 +1,4 @@
-
+﻿
 <!doctype html>
 <html lang="en">
 
@@ -30,7 +30,7 @@
                 </p>
 
                 <button class="btn" type="button" id="refreshPlan">
-                    Refresh my plan ↻
+                    Refresh my plan &raquo;
                 </button>
 
                 <p class="msg" id="refreshMsg" aria-live="polite"></p>
@@ -40,19 +40,19 @@
 
                 <article class="card stat-card">
                     <div class="muted">Weekly sessions</div>
-                    <div class="stat-value" id="weekCount">—</div>
+                    <div class="stat-value" id="weekCount">&mdash;</div>
                     <div class="small">Logged this week</div>
                 </article>
 
                 <article class="card stat-card">
                     <div class="muted">Training goal</div>
-                    <div class="stat-value" id="goalText" style="font-size:1.25rem">—</div>
+                    <div class="stat-value" id="goalText" style="font-size:1.25rem">&mdash;</div>
                     <div class="small">From your fitness profile</div>
                 </article>
 
                 <article class="card stat-card">
                     <div class="muted">Training days</div>
-                    <div class="stat-value" id="daysText">—</div>
+                    <div class="stat-value" id="daysText">&mdash;</div>
                     <div class="small">Recommended schedule</div>
                 </article>
 
@@ -67,7 +67,7 @@
                     </div>
 
                     <div id="planBox" class="muted">
-                        Loading your workout plan…
+                        Loading your workout plan&hellip;
                     </div>
                 </section>
 
@@ -127,11 +127,11 @@
             <section class="card">
                 <div class="section-heading">
                     <h2>Recent sessions</h2>
-                    <a href="progress.html">View progress →</a>
+                    <a href="progress.html">View progress &rarr;</a>
                 </div>
 
                 <div id="historyBox" class="muted">
-                    Loading history…
+                    Loading history&hellip;
                 </div>
             </section>
 
@@ -157,6 +157,7 @@
 
         let isRefreshingPlan = false;
         let isSavingWorkout = false;
+        let plannedWorkoutDays = [];
 
         // ==========================================
         // LOAD WORKOUT PLAN, HISTORY AND PROFILE
@@ -174,14 +175,14 @@
 
                 if (!assessmentCompleted) {
                     $('goalText').textContent = 'Complete assessment first';
-                    $('daysText').textContent = '—';
-                    $('weekCount').textContent = '—';
+                    $('daysText').textContent = '&mdash;';
+                    $('weekCount').textContent = '&mdash;';
                     $('workoutGreeting').textContent = 'Your personalized plan starts with your workout assessment.';
                     $('planBox').innerHTML = `
                         <div class="empty-state">
                             <strong>Workout assessment required</strong>
                             <p>Complete your workout assessment so NutriFit can build a plan based on your experience, goals, available equipment, training schedule, and injury information.</p>
-                            <a class="btn" href="workout-assessment.html">Complete workout assessment →</a>
+                            <a class="btn" href="workout-assessment.html">Complete workout assessment &rarr;</a>
                         </div>
                     `;
                     $('historyBox').innerHTML = `
@@ -196,18 +197,21 @@
                     apiGet('/users/profile')
                 ]);
 
-                const p = profile.profile || profile;
+                const planData = plan.data || plan;
+                const logsData = logs.data || logs;
+                const profileData = profile.data || profile;
+                const p = profileData.profile || profileData;
 
                 $('goalText').textContent =
                     p.goal_type || 'Set your goal';
 
                 $('daysText').textContent =
-                    plan.training_frequency ||
-                    plan.daysPerWeek ||
-                    plan.days_per_week ||
-                    '—';
+                    planData.training_frequency ||
+                    planData.daysPerWeek ||
+                    planData.days_per_week ||
+                    '&mdash;';
 
-                const history = logs.history || logs.logs || [];
+                const history = logsData.history || logsData.logs || [];
 
                 const now = Date.now();
                 const sevenDays = 7 * 86400000;
@@ -228,11 +232,13 @@
                     `Let's work toward ${p.goal_type || 'your next goal'}.`;
 
                 const days =
-                    plan.weekly_schedule ||
-                    plan.days ||
-                    plan.workouts ||
-                    plan.plan ||
+                    planData.weekly_schedule ||
+                    planData.days ||
+                    planData.workouts ||
+                    planData.plan ||
                     [];
+
+                plannedWorkoutDays = Array.isArray(days) ? days : [];
 
                 if (Array.isArray(days) && days.length) {
 
@@ -272,12 +278,16 @@
                                             )}</span>
 
                                             <span class="small">
-                                                ${esc(exercise.sets || '—')}
-                                                ×
-                                                ${esc(exercise.reps || '—')}
+                                                ${esc(exercise.sets || '&mdash;')}
+                                                &times;
+                                                ${esc(exercise.reps || '&mdash;')}
                                             </span>
                                         </div>
                                     `).join('')}
+
+                                    <button class="btn secondary" type="button" data-log-day="${index}">
+                                        Log This Workout
+                                    </button>
 
                                 </div>
 
@@ -336,7 +346,7 @@
                                     ${esc(
                                         workout.duration_minutes ||
                                         workout.duration ||
-                                        '—'
+                                        '&mdash;'
                                     )} min
                                 </span>
                             </div>
@@ -360,7 +370,7 @@
                         ${esc(error.message || 'Unable to load workout plan.')}
                         <br>
                         <a href="workout-assessment.html">
-                            Complete workout assessment →
+                            Complete workout assessment &rarr;
                         </a>
                     </div>
                 `;
@@ -402,7 +412,7 @@
                 message.textContent =
                     'Your workout plan has been refreshed successfully.';
 
-                button.textContent = 'Plan refreshed ✓';
+                button.textContent = 'Plan refreshed &#10003;';
 
             } catch (error) {
 
@@ -420,9 +430,67 @@
                 button.removeAttribute('aria-busy');
 
                 setTimeout(() => {
-                    button.textContent = 'Refresh my plan ↻';
+                    button.textContent = 'Refresh my plan &raquo;';
                 }, 1800);
             }
+        });
+
+        // ==========================================
+        // SELECT A PLANNED WORKOUT FOR MANUAL LOGGING
+        // ==========================================
+
+        $('planBox').addEventListener('click', event => {
+            const button = event.target.closest('[data-log-day]');
+            if (!button) return;
+
+            const index = Number(button.dataset.logDay);
+            const day = plannedWorkoutDays[index];
+            if (!day) return;
+
+            const dayName =
+                day.label ||
+                day.day ||
+                day.name ||
+                day.title ||
+                ('Training day ' + (index + 1));
+
+            const exercises = Array.isArray(day.exercises)
+                ? day.exercises
+                : [];
+
+            const exerciseLines = exercises.map((exercise, exerciseIndex) => {
+                const name =
+                    exercise.name ||
+                    exercise.exercise_name ||
+                    'Exercise';
+
+                const sets = exercise.sets != null
+                    ? exercise.sets + ' sets'
+                    : '';
+
+                const reps = exercise.reps != null
+                    ? exercise.reps + ' reps'
+                    : '';
+
+                return (exerciseIndex + 1) + '. ' + name +
+                    (sets || reps ? ' ? ' + [sets, reps].filter(Boolean).join(' ? ') : '');
+            }).join('\n');
+
+            $('workoutName').value = dayName;
+            $('notes').value = exerciseLines
+                ? 'Planned exercises:\n' + exerciseLines
+                : '';
+
+            $('logMsg').className = 'msg';
+            $('logMsg').textContent =
+                'Review the planned workout, enter your duration, then save it.';
+
+            $('logForm').scrollIntoView({
+                behavior: 'smooth',
+                block: 'center'
+            });
+
+            $('duration').focus();
         });
 
         // ==========================================
@@ -500,3 +568,5 @@
 
 </body>
 </html>
+
+

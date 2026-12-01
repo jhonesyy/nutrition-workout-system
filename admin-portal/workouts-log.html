@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -82,7 +82,7 @@
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.message || 'Failed');
-        const list = data.logs || [];
+        const list = data.data?.logs || data.logs || [];
         if (!list.length) {
           tbody.innerHTML = '<tr><td colspan="7">No workout logs yet</td></tr>';
           return;

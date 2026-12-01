@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -77,6 +77,21 @@
           <p class="msg" id="fitnessMsg"></p>
 
         </form>
+      </section>
+
+      <!-- WORKOUT ASSESSMENT -->
+      <section class="card">
+        <div class="page-kicker">Training setup</div>
+        <h2>Workout Assessment</h2>
+
+        <p class="muted">
+          Review or update your workout experience, training schedule,
+          fitness goals, available equipment, and injury information.
+        </p>
+
+        <a class="btn" href="workout-assessment.html">
+          Open Workout Assessment →
+        </a>
       </section>
 
       <!-- PHYSIQUE BASELINE -->
@@ -207,7 +222,7 @@
       try {
         const response = await apiGet('/users/profile');
 
-        loadedProfile = response.profile || response || {};
+        loadedProfile = response.data?.profile || response.data || response.profile || response || {};
 
         $('weight_kg').value =
           loadedProfile.weight_kg ?? '';
@@ -237,7 +252,7 @@
           user.full_name || 'Member',
           user.email || '',
           'Role: ' + (user.role || 'user')
-        ].filter(Boolean).join(' · ')
+        ].filter(Boolean).join(' Â· ')
       : 'Account information unavailable';
 
     // Save existing supported profile fields.

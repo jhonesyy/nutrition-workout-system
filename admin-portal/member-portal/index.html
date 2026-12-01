@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 
 <head>
@@ -20,7 +20,7 @@
       <form id="loginForm"><label for="loginEmail">Email address</label><input type="email" id="loginEmail"
           autocomplete="email" required placeholder="you@example.com"><label for="loginPassword">Password</label><input
           type="password" id="loginPassword" autocomplete="current-password" required minlength="6"
-          placeholder="Your password"><button class="btn" type="submit" style="width:100%">Log in to NutriFit →</button>
+          placeholder="Your password"><button class="btn" type="submit" style="width:100%">Log in to NutriFit â†’</button>
         <p class="msg" id="loginMsg" role="status"></p>
       </form>
       <form id="registerForm" hidden><label for="regName">Full name</label><input id="regName" required maxlength="120"
@@ -35,7 +35,7 @@
             id="regAgreement" required style="width:auto;min-height:auto;margin:3px 0 0"><span>I agree to the Terms of
             Use and Privacy Policy. I understand that fitness and nutrition guidance is informational and is not medical
             advice.</span></label>
-        <button class="btn" type="submit" style="width:100%">Create my account →</button>
+        <button class="btn" type="submit" style="width:100%">Create my account â†’</button>
         <p class="msg" id="regMsg" role="status"></p>
       </form>
       <p class="small" style="margin-top:22px">Your data is used to personalize your experience. Keep your account
@@ -48,9 +48,10 @@
     const loginForm = document.getElementById('loginForm'), registerForm = document.getElementById('registerForm');
     function tab(which) { const login = which === 'login'; loginForm.hidden = !login; registerForm.hidden = login; document.getElementById('tabLogin').classList.toggle('secondary', !login); document.getElementById('tabRegister').classList.toggle('secondary', login); }
     document.getElementById('tabLogin').onclick = () => tab('login'); document.getElementById('tabRegister').onclick = () => tab('register');
-    loginForm.onsubmit = async e => { e.preventDefault(); const m = document.getElementById('loginMsg'); m.textContent = 'Signing in…'; try { const d = await apiPost('/auth/login', { email: loginEmail.value.trim(), password: loginPassword.value }); setSession(d.token, d.user); location.href = 'dashboard.html'; } catch (err) { m.className = 'msg err'; m.textContent = err.message; } };
+    loginForm.onsubmit = async e => { e.preventDefault(); const m = document.getElementById('loginMsg'); m.textContent = 'Signing inâ€¦'; try { const d = await apiPost('/auth/login', { email: loginEmail.value.trim(), password: loginPassword.value }); const loginData = d.data || d; if (!loginData.token || !loginData.user || !loginData.user.role) throw new Error('Login response is missing token or user information.'); setSession(loginData.token, loginData.user); location.href = 'dashboard.html'; } catch (err) { m.className = 'msg err'; m.textContent = err.message; } };
     registerForm.onsubmit = async e => { e.preventDefault(); const m = document.getElementById('regMsg'); const dob = new Date(regDob.value + 'T00:00:00'); let age = new Date().getFullYear() - dob.getFullYear(); const md = new Date().getMonth() - dob.getMonth(); if (md < 0 || (md === 0 && new Date().getDate() < dob.getDate())) age--; if (!Number.isFinite(dob.getTime()) || age < 13) { m.className = 'msg err'; m.textContent = 'You must be at least 13 years old to register.'; return; } if (!regAgreement.checked) { m.className = 'msg err'; m.textContent = 'Please accept the user agreements to continue.'; return; } try { await apiPost('/auth/register', { full_name: regName.value.trim(), email: regEmail.value.trim(), password: regPassword.value }); m.className = 'msg ok'; m.textContent = 'Account created. Please log in.'; tab('login'); } catch (err) { m.className = 'msg err'; m.textContent = err.message; } };
   </script>
 </body>
 
 </html>
+

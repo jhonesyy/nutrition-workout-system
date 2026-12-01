@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -246,7 +246,7 @@
         const data = await res.json();
         if (!res.ok) throw new Error(data.message || 'Failed');
 
-        const list = data.redemptions || data.transactions || data || [];
+        const list = data.data?.redemptions || data.redemptions || data.data?.transactions || data.transactions || [];
         if (!list.length) {
           tbody.innerHTML = '<tr><td colspan="4">No redemptions yet</td></tr>';
           return;

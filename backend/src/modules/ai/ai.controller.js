@@ -1,8 +1,9 @@
-﻿const {
+const {
   generateMealPlan,
   generateWorkoutPlan,
 } = require('../../services/aiRecommendationService');
 const userService = require('../users/user.service');
+const { getWorkoutAssessment } = require('../workouts/workout.assessment.service');
 const pool = require('../../config/db');
 const aiOrchestrator = require('../../services/aiOrchestrator');
 const { 
@@ -18,9 +19,19 @@ const {
 } = require('../../utils/response');
 
 // ======================
+async function getCompletedWorkoutAssessment(userId) {
+  try {
+    const assessment = await getWorkoutAssessment(userId);
+    return assessment?.assessment_status === 'completed' ? assessment : null;
+  } catch (err) {
+    console.warn('Failed to fetch workout assessment for AI context:', err.message);
+    return null;
+  }
+}
+
 // Helper: Build clean profile for AI
 // ======================
-function buildUserProfile(profile, calculations = null) {
+function buildUserProfile(profile, calculations = null, assessment = null) {
   const calc = calculations?.calculations || {};
   const macros = calculations?.macros || {};
 
@@ -39,7 +50,7 @@ function buildUserProfile(profile, calculations = null) {
     carbs_g: macros.carbs_g || null,
     fat_g: macros.fat_g || null,
     allergens: profile.allergens || [],
-    experienceLevel: 'intermediate',
+    experienceLevel: assessment?.training_experience || 'not assessed',
     availableEquipment: ['barbell', 'dumbbells', 'cable machine', 'bodyweight', 'machines'],
     preferredSplit: 'Push Pull Legs',
     daysPerWeek: 4,
@@ -67,9 +78,13 @@ exports.generateMealPlan = async (req, res) => {
       console.warn('TDEE calculation failed:', err.message);
     }
 
-    const userProfile = buildUserProfile(profile, calculations);
-    const overrides = req.body || {};
-    const finalProfile = { ...userProfile, ...overrides };
+    const assessment = await getCompletedWorkoutAssessment(userId);
+    const userProfile = buildUserProfile(profile, calculations, assessment);
+
+    const finalProfile = {
+      ...userProfile,
+      allergens: profile.allergens ?? []
+    };
 
     if (!finalProfile.targetCalories && !finalProfile.tdee) {
       return badRequest(
@@ -79,8 +94,8 @@ exports.generateMealPlan = async (req, res) => {
     }
 
     const mealRequest =
-      typeof overrides.mealRequest === 'string'
-        ? overrides.mealRequest.trim()
+      typeof req.body?.mealRequest === 'string'
+        ? req.body.mealRequest.trim()
         : '';
 
     if (mealRequest.length > 600) {
@@ -138,9 +153,13 @@ exports.generateWorkoutPlan = async (req, res) => {
       console.warn('TDEE calculation failed:', err.message);
     }
 
-    const userProfile = buildUserProfile(profile, calculations);
-    const overrides = req.body || {};
-    const finalProfile = { ...userProfile, ...overrides };
+    const assessment = await getCompletedWorkoutAssessment(userId);
+    const userProfile = buildUserProfile(profile, calculations, assessment);
+
+    const finalProfile = {
+      ...userProfile,
+      allergens: profile.allergens ?? []
+    };
 
     const plan = await generateWorkoutPlan(finalProfile);
 
@@ -166,7 +185,7 @@ exports.chatWithAI = async (req, res) => {
     const conversationId = providedConvId || generateConversationId();
 
     // Build user context for the AI
-    let userContext = { userId };
+    let userContext = { userId, experienceLevel: 'not assessed' };
 
     try {
       const profile = await userService.getProfile(userId);
@@ -190,7 +209,7 @@ exports.chatWithAI = async (req, res) => {
           goal: profile.goal_type || 'general fitness',
           goalCategory: profile.goal_category || null,
           allergens: profile.allergens || [],
-          experienceLevel: 'intermediate',
+          experienceLevel: (await getCompletedWorkoutAssessment(userId))?.training_experience || 'not assessed',
           tdee: calc.tdee ?? null,
           bmr: calc.bmr ?? null,
           targetCalories: calc.target_calories ?? calc.tdee ?? null,
@@ -274,7 +293,7 @@ exports.compareAI = async (req, res) => {
 
     const conversationId = providedConvId || generateConversationId();
 
-    let userContext = { userId };
+    let userContext = { userId, experienceLevel: 'not assessed' };
 
     try {
       const profile = await userService.getProfile(userId);
@@ -298,7 +317,7 @@ exports.compareAI = async (req, res) => {
           goal: profile.goal_type || 'general fitness',
           goalCategory: profile.goal_category || null,
           allergens: profile.allergens || [],
-          experienceLevel: 'intermediate',
+          experienceLevel: (await getCompletedWorkoutAssessment(userId))?.training_experience || 'not assessed',
           tdee: calc.tdee ?? null,
           bmr: calc.bmr ?? null,
           targetCalories: calc.target_calories ?? calc.tdee ?? null,
@@ -390,5 +409,278 @@ exports.updateAIConfig = async (req, res) => {
   } catch (err) {
     console.error('Update AI Config Error:', err.message);
     return error(res, 'Failed to update AI configuration');
+  }
+};
+
+// ============================================================
+// SYSTEM MODE CONTROLLER HANDLERS
+// ============================================================
+
+const fs = require('fs');
+const path = require('path');
+
+const SYSTEM_MODE_IMAGE = 'images/nutrifit-system-mode.webp';
+
+const SYSTEM_SOURCE_FILES = [
+  'backend/src/modules/ai/ai.routes.js',
+  'backend/src/modules/ai/ai.controller.js',
+  'backend/src/services/aiOrchestrator.js',
+  'backend/src/services/aiChatService.js',
+  'backend/src/middleware/auth.middleware.js',
+  'admin-portal/member-portal/ai-chat.html',
+  'admin-portal/member-portal/ai-chat.js',
+  'admin-portal/member-portal/ai-chat.css',
+  'admin-portal/member-portal/api.js'
+];
+
+const SYSTEM_REPO_ROOT = path.resolve(__dirname, '../../../..');
+
+async function getSystemSourceContext(message) {
+  const text = String(message || '').toLowerCase();
+
+  const selected = new Set([
+    'backend/src/modules/ai/ai.routes.js',
+    'backend/src/modules/ai/ai.controller.js'
+  ]);
+
+  if (/\b(auth|jwt|role|permission|access|security|login)\b/.test(text)) {
+    selected.add('backend/src/middleware/auth.middleware.js');
+  }
+
+  if (/\b(database|schema|table|sql|query|conversation|history|postgres)\b/.test(text)) {
+    selected.add('backend/src/services/aiChatService.js');
+  }
+
+  if (/\b(provider|groq|gemini|custom|fallback|orchestrator|model|prompt)\b/.test(text)) {
+    selected.add('backend/src/services/aiOrchestrator.js');
+  }
+
+  if (/\b(frontend|browser|interface|html|css|javascript|chat|button|image|mode|member portal)\b/.test(text)) {
+    selected.add('admin-portal/member-portal/ai-chat.html');
+    selected.add('admin-portal/member-portal/ai-chat.js');
+    selected.add('admin-portal/member-portal/ai-chat.css');
+    selected.add('admin-portal/member-portal/api.js');
+  }
+
+  if (selected.size === 2) {
+    selected.add('backend/src/services/aiOrchestrator.js');
+    selected.add('backend/src/services/aiChatService.js');
+    selected.add('backend/src/middleware/auth.middleware.js');
+  }
+
+  const sections = [];
+  let totalLength = 0;
+  const maxTotalLength = 5000;
+  const maxFileLength = 1800;
+
+  for (const relativePath of SYSTEM_SOURCE_FILES) {
+    if (!selected.has(relativePath)) continue;
+
+    const absolutePath = path.resolve(SYSTEM_REPO_ROOT, relativePath);
+
+    if (!absolutePath.startsWith(SYSTEM_REPO_ROOT + path.sep)) {
+      continue;
+    }
+
+    try {
+      const source = await fs.promises.readFile(absolutePath, 'utf8');
+      const remaining = maxTotalLength - totalLength;
+
+      if (remaining <= 0) break;
+
+      const snippet = source.slice(
+        0,
+        Math.min(maxFileLength, remaining)
+      );
+
+      sections.push(
+        `FILE: ${relativePath}\n${snippet}`
+      );
+
+      totalLength += snippet.length;
+    } catch (readError) {
+      console.warn(
+        '[System Mode] Could not read approved source:',
+        relativePath,
+        readError.message
+      );
+    }
+  }
+
+  return sections.join('\n\n====================\n\n');
+}
+
+exports.activateSystemMode = async (req, res) => {
+  try {
+    if (!req.user || !['admin', 'super_admin'].includes(req.user.role)) {
+      return res.status(403).json({
+        success: false,
+        message: 'System Mode is restricted to administrators.'
+      });
+    }
+
+    return success(res, {
+      mode: 'system',
+      image_url: SYSTEM_MODE_IMAGE
+    }, 'System Mode activated.');
+  } catch (err) {
+    console.error('[System Mode Activation Error]:', err.message);
+    return error(res, 'Failed to activate System Mode.');
+  }
+};
+
+exports.chatWithSystemAI = async (req, res) => {
+  try {
+    if (!req.user || !['admin', 'super_admin'].includes(req.user.role)) {
+      return res.status(403).json({
+        success: false,
+        message: 'System Mode is restricted to administrators.'
+      });
+    }
+
+    const userId = req.user.id;
+    const message = typeof req.body?.message === 'string'
+      ? req.body.message.trim()
+      : '';
+
+    const requestedProvider = req.body?.provider || 'auto';
+    const suppliedConversationId = req.body?.conversation_id;
+
+    if (!message) {
+      return badRequest(res, 'Message is required.');
+    }
+
+    if (message.length > 6000) {
+      return badRequest(res, 'Message cannot exceed 6000 characters.');
+    }
+
+    const validUuid =
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+    if (
+      suppliedConversationId &&
+      (
+        typeof suppliedConversationId !== 'string' ||
+        !validUuid.test(suppliedConversationId)
+      )
+    ) {
+      return badRequest(res, 'Invalid System Mode conversation ID.');
+    }
+
+    const conversationId =
+      suppliedConversationId || generateConversationId();
+
+    const history = await getConversationHistory(
+      userId,
+      conversationId,
+      2
+    );
+
+    const formattedHistory = history.map(row => ({
+      role: row.role,
+      content: String(row.message || '').slice(-1200)
+    }));
+
+    const sourceContext = await getSystemSourceContext(message);
+
+    await saveConversation(
+      userId,
+      conversationId,
+      'user',
+      message,
+      { mode: 'system' }
+    );
+
+    const normalizedSystemMessage = message
+      .toLowerCase()
+      .replace(/[.!?]+$/g, '')
+      .trim();
+
+    const systemQuickReplies = {
+      'is albert einstein really dead': {
+        response: 'im not dead hehe',
+        image_url: 'images/ai1.jpg'
+      },
+      'activate bisaya mode': {
+        response: 'unsa mani bai',
+        image_url: 'images/ai2.jpg'
+      },
+      'nutrifit help me': {
+        response: 'dont worry im here',
+        image_url: 'images/ai3.jpg'
+      }
+    };
+
+    const quickReply = systemQuickReplies[normalizedSystemMessage];
+
+    if (quickReply) {
+      await saveConversation(
+        userId,
+        conversationId,
+        'assistant',
+        quickReply.response,
+        {
+          mode: 'system',
+          provider: 'system-trigger',
+          model: null
+        }
+      );
+
+      return success(res, {
+        mode: 'system',
+        conversation_id: conversationId,
+        response: quickReply.response,
+        provider: 'system-trigger',
+        model: null,
+        responseTimeMs: 0,
+        image_response: true,
+        image_url: quickReply.image_url
+      });
+    }
+
+    const result = await aiOrchestrator.routeSystemAIRequest(
+      requestedProvider,
+      message,
+      formattedHistory,
+      sourceContext
+    );
+
+    if (!result.success) {
+      return res.status(502).json({
+        success: false,
+        message: result.error || 'System AI providers failed.',
+        conversation_id: conversationId
+      });
+    }
+
+    await saveConversation(
+      userId,
+      conversationId,
+      'assistant',
+      result.response,
+      {
+        mode: 'system',
+        provider: result.provider,
+        model: result.model || null
+      }
+    );
+
+    const imageRequested =
+      /\b(show|send|display|give|make|create|generate|draw|render)\b.{0,50}\b(image|picture|photo|illustration|drawing)\b|\b(image|picture|photo|illustration|drawing)\b.{0,50}\b(show|send|display|give|make|create|generate|draw|render)\b/i.test(message);
+
+    return success(res, {
+      mode: 'system',
+      conversation_id: conversationId,
+      response: result.response,
+      provider: result.provider,
+      model: result.model || null,
+      responseTimeMs: result.responseTimeMs || null,
+      image_response: imageRequested,
+      image_url: imageRequested ? SYSTEM_MODE_IMAGE : null
+    });
+
+  } catch (err) {
+    console.error('[System Mode Chat Error]:', err.message);
+    return error(res, 'Failed to process System Mode request.');
   }
 };

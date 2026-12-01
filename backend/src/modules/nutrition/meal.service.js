@@ -1,6 +1,7 @@
 
 const pool = require('../../config/db');
 const { computeTargets } = require('../../services/nutritionCalc');
+const { parseAllergenList, isFoodSafeForAllergens } = require('../../utils/allergen.utils');
 
 // Maximum values supported by NUMERIC(10,2).
 const MAX_NUTRITION_VALUE = 99999999.99;
@@ -40,6 +41,7 @@ const logMeal = async (userId, data) => {
   let resolvedFoodId = null;
   let resolvedName;
   let source;
+  let resolvedCustomItems = custom_items || null;
 
   const hasFoodId = food_id !== undefined &&
     food_id !== null &&
@@ -54,7 +56,8 @@ const logMeal = async (userId, data) => {
     }
 
     const foodResult = await pool.query(
-      `SELECT id, name, calories, protein_g, carbs_g, fat_g
+      `SELECT id, name, brand, calories, protein_g, carbs_g, fat_g,
+              allergen_tags
        FROM foods
        WHERE id = $1 AND is_active = true`,
       [parsedFoodId]
@@ -65,6 +68,21 @@ const logMeal = async (userId, data) => {
     }
 
     const food = foodResult.rows[0];
+
+    const allergenProfileResult = await pool.query(
+      `SELECT allergens
+       FROM user_profiles
+       WHERE user_id = $1`,
+      [userId]
+    );
+
+    const userAllergens = allergenProfileResult.rows[0]?.allergens || [];
+
+    if (!isFoodSafeForAllergens(food, userAllergens)) {
+      throw new Error(
+        'This food cannot be logged because its allergen information is unreviewed or it may contain one of your restricted allergens.'
+      );
+    }
 
     resolvedFoodId = food.id;
     resolvedName = food.name;
@@ -87,40 +105,170 @@ const logMeal = async (userId, data) => {
       throw new Error('Either food_id or food_name is required');
     }
 
-    const cal = Number(inputCalories);
-    const pro = Number(inputProtein);
-    const carb = Number(inputCarbs);
-    const fat = Number(inputFat);
+    const requestedSource =
+      inputSource === 'custom'
+        ? 'custom'
+        : inputSource === 'ai_generated' || !inputSource
+          ? 'ai_generated'
+          : (() => {
+              throw new Error('Invalid meal source.');
+            })();
 
-    const values = [cal, pro, carb, fat];
+    // AI-generated meals must contain verifiable catalog ingredients.
+    // Manual custom meals retain their existing behavior.
+    if (requestedSource === 'ai_generated') {
+      if (!Array.isArray(custom_items) || custom_items.length === 0) {
+        throw new Error(
+          'AI-generated meals must include verified catalog ingredients.'
+        );
+      }
 
-    if (values.some(value => !Number.isFinite(value) || value < 0)) {
-      throw new Error(
-        'calories, protein_g, carbs_g and fat_g must be non-negative finite numbers'
+      const ingredientIds = custom_items.map(item => {
+        const id = Number(item?.foodId);
+
+        if (!Number.isSafeInteger(id) || id <= 0) {
+          throw new Error('AI meal contains an invalid food ID.');
+        }
+
+        const portion = Number(item?.portion_g);
+
+        if (!Number.isFinite(portion) || portion < 10 || portion > 800) {
+          throw new Error('AI meal contains an invalid ingredient portion.');
+        }
+
+        return id;
+      });
+
+      const uniqueIngredientIds = [...new Set(ingredientIds)];
+
+      const [foodsResult, profileResult] = await Promise.all([
+        pool.query(
+          `SELECT id, name, brand, calories, protein_g, carbs_g, fat_g,
+                  allergen_tags
+           FROM foods
+           WHERE id = ANY($1::int[])
+             AND is_active = true`,
+          [uniqueIngredientIds]
+        ),
+        pool.query(
+          `SELECT allergens
+           FROM user_profiles
+           WHERE user_id = $1`,
+          [userId]
+        )
+      ]);
+
+      const foodMap = new Map(
+        foodsResult.rows.map(food => [Number(food.id), food])
       );
-    }
 
-    if (
-      cal > 10000 ||
-      pro > 500 ||
-      carb > 1000 ||
-      fat > 500
-    ) {
-      throw new Error('Nutritional values exceed reasonable limits');
+      if (foodMap.size !== uniqueIngredientIds.length) {
+        throw new Error(
+          'An AI meal ingredient is missing or no longer active in the food catalog.'
+        );
+      }
+
+      const userAllergens = profileResult.rows[0]?.allergens || [];
+
+      const totals = {
+        calories: 0,
+        protein_g: 0,
+        carbs_g: 0,
+        fat_g: 0
+      };
+
+      const verifiedItems = custom_items.map((item, index) => {
+        const food = foodMap.get(ingredientIds[index]);
+
+        if (!isFoodSafeForAllergens(food, userAllergens)) {
+          throw new Error(
+            `AI meal ingredient "${food.name}" is unreviewed or may contain one of your restricted allergens.`
+          );
+        }
+
+        const portion_g = Number(item.portion_g);
+        const factor = portion_g / 100;
+
+        const nutrition = {
+          calories: Number(food.calories) * factor,
+          protein_g: Number(food.protein_g) * factor,
+          carbs_g: Number(food.carbs_g) * factor,
+          fat_g: Number(food.fat_g) * factor
+        };
+
+        for (const [key, value] of Object.entries(nutrition)) {
+          if (!Number.isFinite(value) || value < 0) {
+            throw new Error(
+              `Invalid database nutrition value for "${food.name}".`
+            );
+          }
+
+          totals[key] += value;
+        }
+
+        return {
+          foodId: food.id,
+          name: food.name,
+          brand: food.brand || null,
+          portion_g,
+          calories: Number(nutrition.calories.toFixed(2)),
+          protein_g: Number(nutrition.protein_g.toFixed(2)),
+          carbs_g: Number(nutrition.carbs_g.toFixed(2)),
+          fat_g: Number(nutrition.fat_g.toFixed(2))
+        };
+      });
+
+      resolvedCustomItems = verifiedItems;
+
+      // Ignore client-provided aggregate nutrition.
+      // Calculate using verified database ingredients.
+      calories = totals.calories * qty;
+      protein_g = totals.protein_g * qty;
+      carbs_g = totals.carbs_g * qty;
+      fat_g = totals.fat_g * qty;
+
+      if (
+        calories > 10000 ||
+        protein_g > 500 ||
+        carbs_g > 1000 ||
+        fat_g > 500
+      ) {
+        throw new Error('AI meal nutritional values exceed reasonable limits');
+      }
+
+    } else {
+      // Preserve manual custom meal behavior.
+      const cal = Number(inputCalories);
+      const pro = Number(inputProtein);
+      const carb = Number(inputCarbs);
+      const fat = Number(inputFat);
+
+      const values = [cal, pro, carb, fat];
+
+      if (values.some(value => !Number.isFinite(value) || value < 0)) {
+        throw new Error(
+          'calories, protein_g, carbs_g and fat_g must be non-negative finite numbers'
+        );
+      }
+
+      if (
+        cal > 10000 ||
+        pro > 500 ||
+        carb > 1000 ||
+        fat > 500
+      ) {
+        throw new Error('Nutritional values exceed reasonable limits');
+      }
+
+      calories = cal * qty;
+      protein_g = pro * qty;
+      carbs_g = carb * qty;
+      fat_g = fat * qty;
     }
 
     resolvedFoodId = null;
     resolvedName = name.substring(0, 255);
-
-    calories = cal * qty;
-    protein_g = pro * qty;
-    carbs_g = carb * qty;
-    fat_g = fat * qty;
-
-    source =
-      inputSource === 'ai_generated' || inputSource === 'custom'
-        ? inputSource
-        : 'ai_generated';
+    source = requestedSource;
   }
 
   // Validate calculated values before inserting into PostgreSQL.
@@ -172,7 +320,7 @@ const logMeal = async (userId, data) => {
       fat_g,
       source,
       notes || null,
-      custom_items ? JSON.stringify(custom_items) : null
+      resolvedCustomItems ? JSON.stringify(resolvedCustomItems) : null
     ]
   );
 
@@ -374,7 +522,7 @@ const recommendMeals = async (userId) => {
 
   const profile = profileResult.rows[0] || {};
 
-  const userAllergens = Array.isArray(profile.allergens) ? profile.allergens : [];
+  const userAllergens = parseAllergenList(profile.allergens || []);
   const likedFoods = Array.isArray(profile.liked_foods)
     ? profile.liked_foods.map(v => String(v).toLowerCase().trim()) : [];
   const dislikedFoods = Array.isArray(profile.disliked_foods)
@@ -391,18 +539,15 @@ const recommendMeals = async (userId) => {
     WHERE is_active = TRUE
   `;
 
-  const values = [];
-
-  if (userAllergens.length > 0) {
-    values.push(userAllergens);
-    foodQuery += ` AND NOT COALESCE(allergen_tags && $1, FALSE)`;
-  }
-
   foodQuery += ` ORDER BY id`;
 
-  const foodsResult = await pool.query(foodQuery, values);
+  const foodsResult = await pool.query(foodQuery);
 
   const safeFoods = foodsResult.rows.filter(food => {
+    if (!isFoodSafeForAllergens(food, userAllergens)) {
+      return false;
+    }
+
     const searchable = `${String(food.name || "").toLowerCase()} ${String(food.brand || "").toLowerCase()}`;
 
     return !dislikedFoods.some(item =>
@@ -501,3 +646,6 @@ module.exports = {
   getRecentMealLogs,
   getMealLogsByDate
 };
+
+
+

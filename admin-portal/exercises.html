@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -311,7 +311,7 @@
 
         const list = Array.isArray(data)
           ? data
-          : (data.exercises || []);
+          : (data.data?.exercises || data.exercises || []);
 
         exercisesById.clear();
 

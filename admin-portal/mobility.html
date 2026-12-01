@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -239,7 +239,7 @@
         );
 
         const data = await readResponse(response);
-        const movements = data.movements || [];
+        const movements = data.data?.movements || data.movements || [];
 
         movementsById.clear();
 

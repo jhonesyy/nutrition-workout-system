@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -61,10 +61,14 @@
           throw new Error(data.message || 'Login failed. Check your credentials.');
         }
 
-        localStorage.setItem('token', data.token);
-        localStorage.setItem('user', JSON.stringify(data.user));
+        const loginData = data.data || data;
 
-        if (data.user.role !== 'admin' && data.user.role !== 'gym_manager' && data.user.role !== 'super_admin') {
+        if (!loginData.token || !loginData.user || !loginData.user.role) { throw new Error('Login response is missing token or user information.'); }
+
+        localStorage.setItem('token', loginData.token);
+        localStorage.setItem('user', JSON.stringify(loginData.user));
+
+        if (loginData.user.role !== 'admin' && loginData.user.role !== 'gym_manager' && loginData.user.role !== 'super_admin') {
           localStorage.removeItem('token');
           localStorage.removeItem('user');
           throw new Error('Access denied. Admin or Gym Manager only.');
@@ -81,3 +85,4 @@
   </script>
 </body>
 </html>
+

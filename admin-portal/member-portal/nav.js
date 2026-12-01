@@ -17,13 +17,13 @@ function bootShell(activePage = '') {
   }
 
   const links = [
-    ['dashboard.html', '⌂', 'Dashboard'],
-    ['nutrition.html', '◉', 'Meals'],
-    ['workouts.html', '▣', 'Workouts'],
-    ['progress.html', '↗', 'Progress'],
-    ['ai-chat.html', '✳', 'AI Chat'],
-    ['loyalty.html', '✦', 'Rewards'],
-    ['settings.html', '⚙', 'Settings']
+    ['dashboard.html', '&#8962;', 'Dashboard'],
+    ['nutrition.html', '&#9678;', 'Meals'],
+    ['workouts.html', '&#9635;', 'Workouts'],
+    ['progress.html', '&#8599;', 'Progress'],
+    ['ai-chat.html', '&#10024;', 'AI Chat'],
+    ['loyalty.html', '&#9733;', 'Rewards'],
+    ['settings.html', '&#9881;', 'Settings']
   ];
 
   const sidebar = `
@@ -37,13 +37,13 @@ function bootShell(activePage = '') {
         <a href="${href}"
            class="${activePage === href ? 'active' : ''}"
            ${activePage === href ? 'aria-current="page"' : ''}>
-          <span class="nav-icon">${icon}</span>
+          <span class="nav-icon" aria-hidden="true">${icon}</span>
           <span>${label}</span>
         </a>
       `).join('')}
 
       <a href="#" class="logout" id="navLogoutBtn">
-        <span class="nav-icon">↪</span>
+        <span class="nav-icon" aria-hidden="true">&#10162;</span>
         <span>Logout</span>
       </a>
     </aside>
@@ -78,7 +78,7 @@ function bootShell(activePage = '') {
           class="coach-ian-fab"
           aria-label="Chat with Coach Ian"
         >
-          <span class="coach-ian-icon">●</span>
+          <span class="coach-ian-icon" aria-hidden="true">&#9675;</span>
           <span>Chat with Coach Ian</span>
         </a>
       `
@@ -88,7 +88,8 @@ function bootShell(activePage = '') {
 
 async function getOnboardingNextStep() {
   const profileResponse = await apiGet('/users/profile');
-  const profile = profileResponse.profile || profileResponse;
+  const profileData = profileResponse?.data || profileResponse;
+  const profile = profileData?.profile || profileData;
 
   const complete =
     profile &&
@@ -100,7 +101,8 @@ async function getOnboardingNextStep() {
 
   if (!complete) return 'profile.html';
 
-  const assessment = await apiGet('/workouts/assessment');
+  const assessmentResponse = await apiGet('/workouts/assessment');
+  const assessment = assessmentResponse?.data || assessmentResponse;
 
   if (!assessment.mobilityCompleted) return 'mobility.html';
   if (!assessment.completed) return 'workout-assessment.html';

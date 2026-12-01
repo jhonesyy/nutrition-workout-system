@@ -87,7 +87,8 @@
       try {
         const data = await apiGet('/users/profile');
         // SAFE FALLBACK: Ensure 'p' is always an object, never null
-        const p = data?.profile || data || {}; 
+        const responseData = data?.data || data;
+        const p = responseData?.profile || responseData || {}; 
         
         document.getElementById('age').value = p.age ?? '';
         
@@ -114,11 +115,14 @@
       }
 
       try {
-        const t = await apiGet('/users/tdee');
-        const bmr = Math.round(t?.bmr || 0);
-        const tdee = Math.round(t?.tdee || t?.daily_calories || 0);
-        document.getElementById('tdeeBox').textContent = 
-          `BMR: ${bmr} Â· TDEE: ${tdee} kcal` + (t?.macros ? ' Â· P/C/F targets available' : '');
+        const tResponse = await apiGet('/users/tdee');
+        const t = tResponse?.data || tResponse || {};
+        const calculations = t?.calculations || t;
+        const bmr = Math.round(calculations?.bmr || 0);
+        const tdee = Math.round(calculations?.tdee || calculations?.daily_calories || 0);
+        document.getElementById('tdeeBox').textContent =
+          `BMR: ${bmr} \u00B7 TDEE: ${tdee} kcal` +
+          (t?.macros ? ' \u00B7 P/C/F targets available' : '');
       } catch (e) {
         console.error('TDEE load error:', e);
       }
@@ -153,10 +157,13 @@
         }
         
         // Refresh TDEE after save
-        const t = await apiGet('/users/tdee');
-        const bmr = Math.round(t?.bmr || 0);
-        const tdee = Math.round(t?.tdee || t?.daily_calories || 0);
-        document.getElementById('tdeeBox').textContent = `BMR: ${bmr} Â· TDEE: ${tdee} kcal`;
+        const tResponse = await apiGet('/users/tdee');
+        const t = tResponse?.data || tResponse || {};
+        const calculations = t?.calculations || t;
+        const bmr = Math.round(calculations?.bmr || 0);
+        const tdee = Math.round(calculations?.tdee || calculations?.daily_calories || 0);
+        document.getElementById('tdeeBox').textContent =
+          `BMR: ${bmr} \u00B7 TDEE: ${tdee} kcal`;
         
       } catch (err) {
         msg.className = 'msg err';
@@ -166,4 +173,5 @@
   </script>
 </body>
 </html>
+
 

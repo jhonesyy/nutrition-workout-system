@@ -1,11 +1,12 @@
 const jwt = require('jsonwebtoken');
+const pool = require('../config/db');
 
 /**
- * Authenticates JWT and normalizes the user object.
- * After this middleware, ALWAYS use: req.user.id
+ * Authenticates JWT and verifies that the account is still active.
+ * After this middleware, use req.user.id and req.user.role.
  */
 const authenticateToken = (req, res, next) => {
-  const authHeader = req.headers['authorization'];
+  const authHeader = req.headers.authorization;
   const token = authHeader && authHeader.split(' ')[1];
 
   if (!token) {
@@ -15,22 +16,57 @@ const authenticateToken = (req, res, next) => {
     });
   }
 
-  jwt.verify(token, process.env.JWT_SECRET, (err, decoded) => {
+  jwt.verify(token, process.env.JWT_SECRET, async (err, decoded) => {
     if (err) {
-      return res.status(403).json({
+      return res.status(401).json({
         success: false,
         message: 'Invalid or expired token'
       });
     }
 
-    // Single source of truth
-    req.user = {
-      id: decoded.userId || decoded.id,   // support both old and new tokens temporarily
-      email: decoded.email,
-      role: decoded.role
-    };
+    const userId = decoded.userId || decoded.id || decoded.user_id;
 
-    next();
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        message: 'Invalid authentication token'
+      });
+    }
+
+    try {
+      const result = await pool.query(
+        `SELECT id, email, role, is_active
+         FROM users
+         WHERE id = $1
+         LIMIT 1`,
+        [userId]
+      );
+
+      const user = result.rows[0];
+
+      if (!user || user.is_active !== true) {
+        return res.status(401).json({
+          success: false,
+          message: 'Account is inactive or no longer exists'
+        });
+      }
+
+      req.user = {
+        id: user.id,
+        userId: user.id,
+        email: user.email,
+        role: user.role
+      };
+
+      return next();
+    } catch (dbError) {
+      console.error('Authentication account lookup failed:', dbError.message);
+
+      return res.status(503).json({
+        success: false,
+        message: 'Authentication service temporarily unavailable'
+      });
+    }
   });
 };
 
@@ -46,7 +82,8 @@ const authorizeRoles = (...allowedRoles) => {
         message: 'Access denied. Insufficient permissions.'
       });
     }
-    next();
+
+    return next();
   };
 };
 
