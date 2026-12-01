@@ -1,4 +1,4 @@
-﻿{
+{
     "dependencies":  {
                          "@google/generative-ai":  "^0.24.1",
                          "dotenv":  "^18.0.5",
