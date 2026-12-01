@@ -1,19 +1,23 @@
 ﻿const authService = require('./auth.service');
-const { success, error } = require('../../utils/response');
+const { success, created, badRequest, unauthorized, error } = require('../../utils/response');
 
 const register = async (req, res) => {
   try {
     const { email, password, full_name } = req.body;
 
     if (!email || !password || !full_name) {
-      return error(res, 'Email, password, and full name are required', 400);
+      return badRequest(res, 'Email, password, and full name are required');
+    }
+
+    if (password.length < 8) {
+      return badRequest(res, 'Password must be at least 8 characters');
     }
 
     const user = await authService.registerUser({ email, password, full_name });
 
-    return success(res, user, 'User registered successfully', 201);
+    return created(res, { user }, 'User registered successfully');
   } catch (err) {
-    return error(res, err.message, 400);
+    return badRequest(res, err.message);
   }
 };
 
@@ -22,14 +26,14 @@ const login = async (req, res) => {
     const { email, password } = req.body;
 
     if (!email || !password) {
-      return error(res, 'Email and password are required', 400);
+      return badRequest(res, 'Email and password are required');
     }
 
     const result = await authService.loginUser({ email, password });
 
     return success(res, result, 'Login successful');
   } catch (err) {
-    return error(res, err.message, 401);
+    return unauthorized(res, err.message);
   }
 };
 
@@ -38,13 +42,14 @@ const changePassword = async (req, res) => {
     const { current_password, new_password } = req.body;
 
     if (!current_password || !new_password) {
-      return error(res, 'current_password and new_password are required', 400);
+      return badRequest(res, 'current_password and new_password are required');
     }
 
-    if (new_password.length < 6) {
-      return error(res, 'New password must be at least 6 characters', 400);
+    if (new_password.length < 8) {
+      return badRequest(res, 'New password must be at least 8 characters');
     }
 
+    // ✅ Now using the standardized req.user.id
     await authService.changePassword(
       req.user.id,
       current_password,
@@ -53,7 +58,7 @@ const changePassword = async (req, res) => {
 
     return success(res, null, 'Password changed successfully');
   } catch (err) {
-    return error(res, err.message, 400);
+    return badRequest(res, err.message);
   }
 };
 

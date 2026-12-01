@@ -1,4 +1,11 @@
 const userService = require('./user.service');
+const {
+  success,
+  created,
+  badRequest,
+  notFound,
+  error
+} = require('../../utils/response');
 
 // ======================
 // USER (own profile)
@@ -6,57 +13,37 @@ const userService = require('./user.service');
 
 const getMyProfile = async (req, res) => {
   try {
-    const profile = await userService.getProfile(req.user.userId);
+    const profile = await userService.getProfile(req.user.id);
 
     if (!profile) {
-      return res.status(404).json({
-        message: 'User not found'
-      });
+      return notFound(res, 'User not found');
     }
 
-    res.json(profile);
-  } catch (error) {
-    console.error(error);
-
-    res.status(500).json({
-      message: 'Server error'
-    });
+    return success(res, profile);
+  } catch (err) {
+    console.error(err);
+    return error(res, 'Server error');
   }
 };
 
 const updateMyProfile = async (req, res) => {
   try {
-    const updated = await userService.upsertProfile(
-      req.user.userId,
-      req.body
-    );
+    const updated = await userService.upsertProfile(req.user.id, req.body);
 
-    res.json({
-      message: 'Profile updated successfully',
-      profile: updated
-    });
-  } catch (error) {
-    console.error(error);
-
-    res.status(500).json({
-      message: 'Server error'
-    });
+    return success(res, { profile: updated }, 'Profile updated successfully');
+  } catch (err) {
+    console.error(err);
+    return error(res, 'Server error');
   }
 };
 
 const getTDEE = async (req, res) => {
   try {
-    const result = await userService.calculateTDEE(
-      req.user.userId
-    );
-
-    res.json(result);
-  } catch (error) {
-    console.error(error);
-
-    res.status(400).json({
-      message: error.message
-    });
+    const result = await userService.calculateTDEE(req.user.id);
+    return success(res, result);
+  } catch (err) {
+    console.error(err);
+    return badRequest(res, err.message);
   }
 };
 
@@ -67,66 +54,39 @@ const getTDEE = async (req, res) => {
 const listUsers = async (req, res) => {
   try {
     const users = await userService.getAllUsers();
-
-    res.json({
-      users
-    });
-  } catch (error) {
-    console.error(error);
-
-    res.status(500).json({
-      message: error.message
-    });
+    return success(res, { users });
+  } catch (err) {
+    console.error(err);
+    return error(res, err.message);
   }
 };
 
 const createStaffAccount = async (req, res) => {
   try {
-    let {
-      email,
-      password,
-      full_name,
-      role
-    } = req.body;
+    let { email, password, full_name, role } = req.body;
 
-    // Basic validation
     if (!email || !password || !full_name || !role) {
-      return res.status(400).json({
-        message: 'email, password, full_name and role are required'
-      });
+      return badRequest(res, 'email, password, full_name and role are required');
     }
 
-    // Normalize input
     email = String(email).trim().toLowerCase();
     full_name = String(full_name).trim();
     password = String(password);
 
-    // Validate email
     if (!email.includes('@')) {
-      return res.status(400).json({
-        message: 'Please provide a valid email address'
-      });
+      return badRequest(res, 'Please provide a valid email address');
     }
 
-    // Password minimum
     if (password.length < 8) {
-      return res.status(400).json({
-        message: 'Password must be at least 8 characters'
-      });
+      return badRequest(res, 'Password must be at least 8 characters');
     }
 
-    // Name minimum
     if (full_name.length < 2) {
-      return res.status(400).json({
-        message: 'Full name must be at least 2 characters'
-      });
+      return badRequest(res, 'Full name must be at least 2 characters');
     }
 
-    // UPDATED: Allow 'user' role to be created from the admin portal
     if (!['admin', 'gym_manager', 'user'].includes(role)) {
-      return res.status(400).json({
-        message: 'Role must be admin, gym_manager, or user'
-      });
+      return badRequest(res, 'Role must be admin, gym_manager, or user');
     }
 
     const user = await userService.createStaffUser({
@@ -136,17 +96,10 @@ const createStaffAccount = async (req, res) => {
       role
     });
 
-    res.status(201).json({
-      message: 'Account created successfully',
-      user
-    });
-
-  } catch (error) {
-    console.error('Create account error:', error);
-
-    res.status(400).json({
-      message: error.message
-    });
+    return created(res, { user }, 'Account created successfully');
+  } catch (err) {
+    console.error('Create account error:', err);
+    return badRequest(res, err.message);
   }
 };
 
@@ -156,40 +109,26 @@ const setUserActiveStatus = async (req, res) => {
     const { is_active } = req.body;
 
     if (typeof is_active !== 'boolean') {
-      return res.status(400).json({
-        message: 'is_active must be true or false'
-      });
+      return badRequest(res, 'is_active must be true or false');
     }
 
     // Prevent admin from deactivating themselves
-    if (Number(id) === req.user.userId) {
-      return res.status(400).json({
-        message: 'You cannot deactivate your own account'
-      });
+    if (Number(id) === req.user.id) {
+      return badRequest(res, 'You cannot deactivate your own account');
     }
 
-    const user = await userService.setActiveStatus(
-      id,
-      is_active
+    const user = await userService.setActiveStatus(id, is_active);
+
+    return success(
+      res,
+      { user },
+      `User ${is_active ? 'activated' : 'deactivated'} successfully`
     );
-
-    res.json({
-      message: `User ${is_active ? 'activated' : 'deactivated'} successfully`,
-      user
-    });
-
-  } catch (error) {
-    console.error('Set user status error:', error);
-
-    res.status(400).json({
-      message: error.message
-    });
+  } catch (err) {
+    console.error('Set user status error:', err);
+    return badRequest(res, err.message);
   }
 };
-
-// ======================
-// EXPORT
-// ======================
 
 module.exports = {
   getMyProfile,

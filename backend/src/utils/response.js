@@ -1,33 +1,60 @@
 ﻿/**
  * Standard API response helpers
- * Usage:
- *   const { success, error } = require('../../utils/response');
- *   return success(res, user, 'User created', 201);
- *   return error(res, 'Email already exists', 400);
+ * Use these everywhere so the frontend always gets the same shape.
  */
 
-const success = (res, data = null, message = 'Success', status = 200) => {
-  return res.status(status).json({
+const success = (res, data = null, message = 'Success', statusCode = 200) => {
+  return res.status(statusCode).json({
     success: true,
     message,
     data
   });
 };
 
-const error = (res, message = 'Something went wrong', status = 500, details = null) => {
-  const payload = {
+const created = (res, data = null, message = 'Created successfully') => {
+  return success(res, data, message, 201);
+};
+
+const error = (res, message = 'Something went wrong', statusCode = 500, errors = null) => {
+  const body = {
     success: false,
     message
   };
 
-  if (details && process.env.NODE_ENV !== 'production') {
-    payload.error = details;
+  if (errors) {
+    body.errors = errors;
   }
 
-  return res.status(status).json(payload);
+  // Never leak stack traces in production
+  if (process.env.NODE_ENV === 'development' && errors?.stack) {
+    body.stack = errors.stack;
+  }
+
+  return res.status(statusCode).json(body);
+};
+
+const badRequest = (res, message = 'Bad request', errors = null) => {
+  return error(res, message, 400, errors);
+};
+
+const unauthorized = (res, message = 'Unauthorized') => {
+  return error(res, message, 401);
+};
+
+const forbidden = (res, message = 'Forbidden') => {
+  return error(res, message, 403);
+};
+
+const notFound = (res, message = 'Resource not found') => {
+  return error(res, message, 404);
 };
 
 module.exports = {
   success,
-  error
+  created,
+  error,
+  badRequest,
+  unauthorized,
+  forbidden,
+  notFound
 };

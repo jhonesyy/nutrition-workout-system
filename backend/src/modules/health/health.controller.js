@@ -1,39 +1,43 @@
 const healthService = require('./health.service');
+const {
+  success,
+  badRequest,
+  error
+} = require('../../utils/response');
 
 const sync = async (req, res) => {
   try {
     const { steps, active_calories } = req.body;
-    const result = await healthService.syncActivity(req.user.userId, {
+
+    const result = await healthService.syncActivity(req.user.id, {
       steps,
       active_calories
     });
-    res.json({
-      message: 'Activity synced successfully',
-      activity: result
-    });
-  } catch (error) {
-    console.error(error);
-    res.status(400).json({ message: error.message });
+
+    return success(res, { activity: result }, 'Activity synced successfully');
+  } catch (err) {
+    console.error(err);
+    return badRequest(res, err.message);
   }
 };
 
 const getToday = async (req, res) => {
   try {
-    const activity = await healthService.getTodayActivity(req.user.userId);
-    res.json(activity);
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: 'Server error' });
+    const activity = await healthService.getTodayActivity(req.user.id);
+    return success(res, activity);
+  } catch (err) {
+    console.error(err);
+    return error(res, 'Server error');
   }
 };
 
 const getHistory = async (req, res) => {
   try {
-    const history = await healthService.getActivityHistory(req.user.userId);
-    res.json(history);
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: 'Server error' });
+    const history = await healthService.getActivityHistory(req.user.id);
+    return success(res, history);
+  } catch (err) {
+    console.error(err);
+    return error(res, 'Server error');
   }
 };
 

@@ -1,58 +1,66 @@
 const mealService = require('./meal.service');
+const fs = require('fs').promises;
+const path = require('path');
+const {
+  success,
+  created,
+  badRequest,
+  notFound,
+  error
+} = require('../../utils/response');
 
 const createMealLog = async (req, res) => {
   try {
-    const meal = await mealService.logMeal(req.user.userId, req.body);
-    res.status(201).json({
-      message: 'Meal logged successfully',
-      meal
-    });
-  } catch (error) {
-    console.error(error);
-    res.status(400).json({ message: error.message });
+    const meal = await mealService.logMeal(req.user.id, req.body);
+    return created(res, { meal }, 'Meal logged successfully');
+  } catch (err) {
+    console.error(err);
+    return badRequest(res, err.message);
   }
 };
 
 const getMeals = async (req, res) => {
   try {
-    const meals = await mealService.getTodayMeals(req.user.userId);
-    res.json(meals);
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: 'Server error' });
+    const meals = await mealService.getTodayMeals(req.user.id);
+    return success(res, meals);
+  } catch (err) {
+    console.error(err);
+    return error(res, 'Server error');
   }
 };
 
 const getSummary = async (req, res) => {
   try {
-    const summary = await mealService.getDailySummary(req.user.userId);
-    res.json(summary);
-  } catch (error) {
-    console.error(error);
-    res.status(400).json({ message: error.message });
+    const summary = await mealService.getDailySummary(req.user.id);
+    return success(res, summary);
+  } catch (err) {
+    console.error(err);
+    return badRequest(res, err.message);
   }
 };
 
 const removeMeal = async (req, res) => {
   try {
-    const deleted = await mealService.deleteMeal(req.user.userId, req.params.id);
+    const deleted = await mealService.deleteMeal(req.user.id, req.params.id);
+
     if (!deleted) {
-      return res.status(404).json({ message: 'Meal log not found' });
+      return notFound(res, 'Meal log not found');
     }
-    res.json({ message: 'Meal log deleted successfully' });
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: 'Server error' });
+
+    return success(res, null, 'Meal log deleted successfully');
+  } catch (err) {
+    console.error(err);
+    return error(res, 'Server error');
   }
 };
 
 const getRecommendations = async (req, res) => {
   try {
-    const result = await mealService.recommendMeals(req.user.userId);
-    res.json(result);
-  } catch (error) {
-    console.error(error);
-    res.status(400).json({ message: error.message });
+    const result = await mealService.recommendMeals(req.user.id);
+    return success(res, result);
+  } catch (err) {
+    console.error(err);
+    return badRequest(res, err.message);
   }
 };
 
@@ -74,9 +82,7 @@ const getAdminMealLogs = async (req, res) => {
         Number.isNaN(parsedDate.getTime()) ||
         parsedDate.toISOString().slice(0, 10) !== date
       ) {
-        return res.status(400).json({
-          message: 'Invalid date. Use YYYY-MM-DD format.'
-        });
+        return badRequest(res, 'Invalid date. Use YYYY-MM-DD format.');
       }
     }
 
@@ -84,15 +90,12 @@ const getAdminMealLogs = async (req, res) => {
       ? await mealService.getMealLogsByDate(date)
       : await mealService.getRecentMealLogs(limit);
 
-    res.json({ logs });
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: error.message });
+    return success(res, { logs });
+  } catch (err) {
+    console.error(err);
+    return error(res, err.message);
   }
 };
-
-const fs = require('fs').promises;
-const path = require('path');
 
 const getMealImages = async (req, res) => {
   try {
@@ -122,16 +125,17 @@ const getMealImages = async (req, res) => {
 
     await scanDirectory(imageRoot);
     res.set('Cache-Control', 'no-store');
-    res.json({ images });
-  } catch (error) {
-    if (error.code === 'ENOENT') {
-      return res.json({ images: [] });
+    return success(res, { images });
+  } catch (err) {
+    if (err.code === 'ENOENT') {
+      return success(res, { images: [] });
     }
 
-    console.error('Meal image scan failed:', error);
-    res.status(500).json({ message: 'Unable to scan meal images.' });
+    console.error('Meal image scan failed:', err);
+    return error(res, 'Unable to scan meal images.');
   }
 };
+
 module.exports = {
   createMealLog,
   getMeals,
