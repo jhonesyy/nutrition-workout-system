@@ -90,23 +90,24 @@ function bootShell(activePage = '') {
 async function getOnboardingNextStep() {
   const profileResponse = await apiGet('/users/profile');
   const profileData = profileResponse?.data || profileResponse;
-  const profile = profileData?.profile || profileData;
+  const profile = profileData?.profile || profileData || {};
 
-  const complete =
-    profile &&
+  // If profile has all core data, onboarding is complete - progress forward
+  const hasCoreData =
     profile.age != null &&
     profile.sex &&
     profile.height_cm != null &&
-    profile.weight_kg != null &&
-    profile.activity_factor != null;
+    profile.weight_kg != null;
 
-  if (!complete) return 'profile.html';
+  if (hasCoreData) {
+    const assessmentResponse = await apiGet('/workouts/assessment');
+    const assessment = assessmentResponse?.data || assessmentResponse;
 
-  const assessmentResponse = await apiGet('/workouts/assessment');
-  const assessment = assessmentResponse?.data || assessmentResponse;
+    if (!assessment.mobilityCompleted) return 'mobility.html';
+    if (!assessment.completed) return 'workout-assessment.html';
+    return null; // onboarding complete
+  }
 
-  if (!assessment.mobilityCompleted) return 'mobility.html';
-  if (!assessment.completed) return 'workout-assessment.html';
-
-  return null;
+  // Otherwise, show profile page to fill missing core data
+  return 'profile.html';
 }
