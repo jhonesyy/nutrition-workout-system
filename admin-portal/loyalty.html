@@ -144,7 +144,7 @@
         const active = list.filter(r => r.is_active !== false);
 
         if (!active.length) {
-          select.innerHTML = '<option value="">No active rewards â€” add some in Gym Settings</option>';
+          select.innerHTML = '<option value="">No active rewards — add some in Gym Settings</option>';
         } else {
           select.innerHTML = '<option value="">Select a reward...</option>' +
             active.map(r => `<option value="${r.id}">${r.name} (${r.points_required} pts)</option>`).join('');
@@ -208,9 +208,12 @@
         const data = await res.json();
         if (!res.ok) throw new Error(data.message || 'Failed to generate QR');
 
+        // Backend wraps the QR payload in { success, message, data }.
+        const qr = data.data || data;
+
         msg.style.color = '#2e7d32';
         msg.textContent = data.message || 'QR generated successfully';
-        showQr(data, reward);
+        showQr(qr, reward);
       } catch (err) {
         msg.style.color = '#c62828';
         msg.textContent = err.message;

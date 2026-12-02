@@ -804,11 +804,7 @@
     const mealRequest = ($('mealRequest')?.value || '').trim();
     const res = await apiPost('/ai/meal-plan', { mealRequest });
 
-    if (!res?.success) {
-      throw new Error(res?.message || res?.error || 'Meal plan generation failed.');
-    }
-
-    const plan = res.data || {};
+    const plan = res || {};
 
     if (!Array.isArray(plan.meals) || !plan.meals.length) {
       throw new Error('AI returned no meals.');

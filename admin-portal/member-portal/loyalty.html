@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -77,6 +77,25 @@
       font-size: 19px;
       font-weight: 800;
       white-space: nowrap;
+    }
+
+    #qrReader {
+      width: 100%;
+      max-width: 440px;
+      margin: 14px 0;
+      overflow: hidden;
+      border-radius: 12px;
+    }
+
+    .qr-camera-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin: 12px 0;
+    }
+
+    .qr-camera-actions button {
+      min-width: 150px;
     }
 
     .table-wrap {
@@ -221,6 +240,18 @@
           placeholder="Paste QR token here"
         ></textarea>
 
+        <div class="qr-camera-actions">
+          <button class="btn" type="button" id="btnOpenCamera">
+            Scan QR with Camera
+          </button>
+          <button class="btn" type="button" id="btnStopCamera" hidden>
+            Stop camera
+          </button>
+        </div>
+
+        <div id="qrReader" hidden></div>
+        <p class="msg" id="cameraMsg" aria-live="polite"></p>
+
         <button class="btn" type="button" id="btnScan">
           Redeem reward
         </button>
@@ -251,6 +282,7 @@
     </main>
   </div>
 
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <script src="api.js"></script>
   <script src="nav.js"></script>
 
@@ -327,6 +359,107 @@
           'Could not load catalog: ' + e.message;
       }
     }
+
+    let qrScanner = null;
+    let qrScanCompleted = false;
+
+    const cameraButton = document.getElementById('btnOpenCamera');
+    const stopCameraButton = document.getElementById('btnStopCamera');
+    const qrReader = document.getElementById('qrReader');
+    const cameraMsg = document.getElementById('cameraMsg');
+    const qrTokenField = document.getElementById('qr_token');
+
+    async function stopQrCamera() {
+      if (qrScanner) {
+        try {
+          if (qrScanner.isScanning) {
+            await qrScanner.stop();
+          }
+          await qrScanner.clear();
+        } catch (err) {
+          console.warn('QR camera stop:', err);
+        }
+        qrScanner = null;
+      }
+
+      qrReader.hidden = true;
+      stopCameraButton.hidden = true;
+      cameraButton.disabled = false;
+    }
+
+    cameraButton.onclick = async () => {
+      if (typeof Html5Qrcode === 'undefined') {
+        cameraMsg.className = 'msg err';
+        cameraMsg.textContent =
+          'QR scanner could not load. Check your internet connection and reload.';
+        return;
+      }
+
+      if (!navigator.mediaDevices ||
+          !navigator.mediaDevices.getUserMedia) {
+        cameraMsg.className = 'msg err';
+        cameraMsg.textContent =
+          'Camera access requires HTTPS and a supported browser.';
+        return;
+      }
+
+      cameraButton.disabled = true;
+      cameraMsg.className = 'msg';
+      cameraMsg.textContent = 'Starting camera...';
+      qrReader.hidden = false;
+
+      try {
+        qrScanner = new Html5Qrcode('qrReader');
+        qrScanCompleted = false;
+
+        await qrScanner.start(
+          { facingMode: 'environment' },
+          {
+            fps: 10,
+            qrbox: { width: 250, height: 250 },
+            aspectRatio: 1
+          },
+          async (decodedText) => {
+            if (qrScanCompleted) return;
+            qrScanCompleted = true;
+
+            qrTokenField.value = decodedText.trim();
+
+            cameraMsg.className = 'msg ok';
+            cameraMsg.textContent =
+              'QR captured. Review the token, then press Redeem reward.';
+
+            await stopQrCamera();
+          },
+          () => {}
+        );
+
+        stopCameraButton.hidden = false;
+        cameraMsg.textContent = 'Point your camera at the reward QR code.';
+      } catch (err) {
+        await stopQrCamera();
+
+        cameraMsg.className = 'msg err';
+        cameraMsg.textContent =
+          err.name === 'NotAllowedError'
+            ? 'Camera permission denied. Allow camera access in your browser settings.'
+            : 'Could not start the camera. Check camera permissions and try again.';
+
+        console.error('QR camera error:', err);
+      }
+    };
+
+    stopCameraButton.onclick = async () => {
+      await stopQrCamera();
+      cameraMsg.className = 'msg';
+      cameraMsg.textContent = 'Camera stopped.';
+    };
+
+    window.addEventListener('pagehide', () => {
+      if (qrScanner && qrScanner.isScanning) {
+        qrScanner.stop().catch(() => {});
+      }
+    });
 
     document.getElementById('btnScan').onclick = async () => {
       const msg = document.getElementById('scanMsg');

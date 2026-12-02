@@ -1,4 +1,4 @@
-﻿require('dotenv').config();
+require('dotenv').config();
 
 const Groq = require('groq-sdk');
 const { GoogleGenerativeAI } = require('@google/generative-ai');
@@ -16,7 +16,7 @@ const {
 const groq = process.env.GROQ_API_KEY ? new Groq({ apiKey: process.env.GROQ_API_KEY }) : null;
 const genAI = process.env.GEMINI_API_KEY ? new GoogleGenerativeAI(process.env.GEMINI_API_KEY) : null;
 
-// Prefer qwen first â€” gpt-oss models often fail strict JSON validation on free tier
+// Prefer qwen first — gpt-oss models often fail strict JSON validation on free tier
 const GROQ_MODELS = ['qwen/qwen3.8-27b', 'openai/gpt-oss-20b', 'openai/gpt-oss-120b'];
 // Gemini 2.5 family is gone for new users
 const GEMINI_MODELS = ['gemini-3.8-flash', 'gemini-3.5-flash-lite'];
@@ -280,7 +280,7 @@ async function generateWithAI(prompt, systemPrompt = null, options = {}) {
       } catch (err) {
         const msg = err.message || String(err);
         if (msg.includes('json_validate_failed') || msg.includes('rate_limit') || msg.includes('tokens')) {
-          console.log(`[Groq] ${model} skipped â†’ trying next`);
+          console.log(`[Groq] ${model} skipped → trying next`);
         } else {
           console.warn(`[Groq] ${model} failed:`, msg);
         }
@@ -916,7 +916,7 @@ Rules:
       responseSchema: WORKOUT_PLAN_SCHEMA,
     });
   } catch (aiError) {
-    console.warn('[WorkoutPlan] All AI providers failed â†’ deterministic fallback:', aiError.message);
+    console.warn('[WorkoutPlan] All AI providers failed → deterministic fallback:', aiError.message);
     const fallback = buildDeterministicWorkoutPlan(exerciseCandidates, userProfile);
     return {
       ...fallback,
@@ -935,7 +935,7 @@ Rules:
   try {
     plan = parseAIJson(result.text);
   } catch (parseError) {
-    console.warn('[WorkoutPlan] Parse failed â†’ deterministic fallback');
+    console.warn('[WorkoutPlan] Parse failed → deterministic fallback');
     const fallback = buildDeterministicWorkoutPlan(exerciseCandidates, userProfile);
     return {
       ...fallback,
@@ -964,7 +964,7 @@ Rules:
       },
     };
   } catch (validationError) {
-    console.warn('[WorkoutPlan] Validation failed â†’ deterministic fallback:', validationError.message);
+    console.warn('[WorkoutPlan] Validation failed → deterministic fallback:', validationError.message);
     const fallback = buildDeterministicWorkoutPlan(exerciseCandidates, userProfile);
     return {
       ...fallback,

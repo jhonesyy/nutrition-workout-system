@@ -43,22 +43,22 @@
 
         <div class="stat-card">
           <h3>Total Users</h3>
-          <p id="statUsers">â€”</p>
+          <p id="statUsers">—</p>
         </div>
 
         <div class="stat-card">
           <h3>Meals Logged Today</h3>
-          <p id="statMeals">â€”</p>
+          <p id="statMeals">—</p>
         </div>
 
         <div class="stat-card">
           <h3>Workouts Completed</h3>
-          <p id="statWorkouts">â€”</p>
+          <p id="statWorkouts">—</p>
         </div>
 
         <div class="stat-card">
           <h3>QR Redeemed Today</h3>
-          <p id="statQR">â€”</p>
+          <p id="statQR">—</p>
         </div>
 
       </section>
@@ -120,23 +120,23 @@
         }
 
         document.getElementById('statUsers').textContent =
-          data.total_users ?? 'â€”';
+          data.total_users ?? '—';
 
         document.getElementById('statMeals').textContent =
-          data.meals_logged_today ?? 'â€”';
+          data.meals_logged_today ?? '—';
 
         document.getElementById('statWorkouts').textContent =
-          data.workouts_completed ?? 'â€”';
+          data.workouts_completed ?? '—';
 
         document.getElementById('statQR').textContent =
-          data.qr_redeemed_today ?? 'â€”';
+          data.qr_redeemed_today ?? '—';
 
       } catch (e) {
         console.error('Dashboard stats error:', e);
-        document.getElementById('statUsers').textContent = 'â€”';
-        document.getElementById('statMeals').textContent = 'â€”';
-        document.getElementById('statWorkouts').textContent = 'â€”';
-        document.getElementById('statQR').textContent = 'â€”';
+        document.getElementById('statUsers').textContent = '—';
+        document.getElementById('statMeals').textContent = '—';
+        document.getElementById('statWorkouts').textContent = '—';
+        document.getElementById('statQR').textContent = '—';
       }
     }
 

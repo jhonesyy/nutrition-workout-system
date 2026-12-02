@@ -59,6 +59,20 @@ async function apiFetch(path, options = {}) {
     throw new Error(data.message || `Request failed (${res.status})`);
   }
 
+  // Most backend endpoints wrap their payload in { success, message, data }.
+  // Unwrap it here so pages can read the payload directly. Endpoints that
+  // already return a plain object/array (e.g. assessments, gym rewards) are
+  // passed through unchanged.
+  if (
+    data &&
+    typeof data === 'object' &&
+    !Array.isArray(data) &&
+    data.success === true &&
+    Object.prototype.hasOwnProperty.call(data, 'data')
+  ) {
+    return data.data;
+  }
+
   return data;
 }
 

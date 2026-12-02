@@ -43,22 +43,22 @@
 
         <div class="stat-card">
           <h3>Active Users (7 days)</h3>
-          <p id="statActiveUsers">â€”</p>
+          <p id="statActiveUsers">—</p>
         </div>
 
         <div class="stat-card">
           <h3>Meals Logged (7 days)</h3>
-          <p id="statMeals7d">â€”</p>
+          <p id="statMeals7d">—</p>
         </div>
 
         <div class="stat-card">
           <h3>Points Redeemed</h3>
-          <p id="statPoints">â€”</p>
+          <p id="statPoints">—</p>
         </div>
 
         <div class="stat-card">
           <h3>Active Rewards</h3>
-          <p id="statRewards">â€”</p>
+          <p id="statRewards">—</p>
         </div>
 
       </section>
@@ -122,24 +122,24 @@
         }
 
         document.getElementById('statActiveUsers').textContent =
-          data.active_users_7d ?? 'â€”';
+          data.active_users_7d ?? '—';
 
         document.getElementById('statMeals7d').textContent =
-          data.meals_logged_7d ?? 'â€”';
+          data.meals_logged_7d ?? '—';
 
         document.getElementById('statPoints').textContent =
-          data.points_redeemed ?? 'â€”';
+          data.points_redeemed ?? '—';
 
         document.getElementById('statRewards').textContent =
-          data.active_rewards ?? 'â€”';
+          data.active_rewards ?? '—';
 
       } catch (e) {
         console.error(e);
 
-        document.getElementById('statActiveUsers').textContent = 'â€”';
-        document.getElementById('statMeals7d').textContent = 'â€”';
-        document.getElementById('statPoints').textContent = 'â€”';
-        document.getElementById('statRewards').textContent = 'â€”';
+        document.getElementById('statActiveUsers').textContent = '—';
+        document.getElementById('statMeals7d').textContent = '—';
+        document.getElementById('statPoints').textContent = '—';
+        document.getElementById('statRewards').textContent = '—';
       }
     }
 

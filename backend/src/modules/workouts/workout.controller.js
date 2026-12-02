@@ -115,7 +115,7 @@ const logWorkout = async (req, res) => {
   try {
     const log = await workoutService.logWorkout(req.user.id, req.body);
 
-    // Challenge processing should never break a successful log
+    // Challenge processing must never break a successful workout log.
     try {
       await weeklyChallengeService.updateProgressFromWorkoutLog(req.user.id, log);
     } catch (challengeError) {

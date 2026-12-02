@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -252,7 +252,7 @@
           user.full_name || 'Member',
           user.email || '',
           'Role: ' + (user.role || 'user')
-        ].filter(Boolean).join(' Â· ')
+        ].filter(Boolean).join(' | ')
       : 'Account information unavailable';
 
     // Save existing supported profile fields.

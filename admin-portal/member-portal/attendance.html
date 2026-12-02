@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Gym Attendance | NutriFit</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+  <div class="app" id="app">
+    <main class="main">
+      <div class="topbar">
+        <h1>Gym Attendance</h1>
+        <div id="userChip" class="muted"></div>
+      </div>
+
+      <div class="card">
+        <h2>Weekly Attendance Challenge</h2>
+        <p class="muted">
+          Check in at the front desk to earn progress toward your weekly reward.
+        </p>
+        <div id="statusBox">
+          <p class="muted">Loading your attendance...</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>My Attendance QR</h2>
+        <p class="muted">
+          Generate a short-lived QR code (valid for 60 seconds) and show it to the
+          front desk. You can also read the 6-digit code to staff.
+        </p>
+        <button class="btn" type="button" id="btnGenerate">Generate QR &amp; Code</button>
+        <p class="msg" id="genMsg" role="status"></p>
+
+        <div id="qrWrap" hidden style="margin-top:14px;">
+          <div
+            id="qrcode"
+            style="display:inline-block;padding:16px;border:1px solid var(--border);border-radius:12px;background:#fff;"
+          ></div>
+          <p style="margin-top:12px;">
+            Code: <strong id="attendanceCode" style="font-size:1.4rem;letter-spacing:4px;">------</strong>
+          </p>
+          <p class="muted" id="expiryLine"></p>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>This Week</h2>
+        <table>
+          <thead>
+            <tr><th>Date</th><th>Time</th></tr>
+          </thead>
+          <tbody id="historyBody">
+            <tr><td colspan="2">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </main>
+  </div>
+
+  <script src="api.js"></script>
+  <script src="nav.js"></script>
+  <script>
+    bootShell('attendance.html');
+
+    let countdownTimer = null;
+
+    function renderStatus(attendance) {
+      const a = attendance || {};
+      const visits = Number(a.visits || 0);
+      const target = Number(a.target || 3);
+      const reward = Number(a.reward_points || 0);
+      const awarded = Number(a.points_awarded || 0);
+
+      const statusBox = document.getElementById('statusBox');
+      statusBox.innerHTML = `
+        <div class="stat-value">${visits} / ${target} visits</div>
+        <p class="muted">
+          ${a.challenge_completed
+            ? `Weekly challenge completed — ${awarded} points awarded.`
+            : `Visit ${target} times this week to earn ${reward} points.`}
+        </p>
+        <p class="muted">
+          Week: ${a.week_start || '-'} to ${a.week_end || '-'}
+        </p>
+      `;
+
+      const body = document.getElementById('historyBody');
+      const history = Array.isArray(a.attendance_history)
+        ? a.attendance_history
+        : [];
+
+      if (!history.length) {
+        body.innerHTML = '<tr><td colspan="2">No verified visits this week.</td></tr>';
+        return;
+      }
+
+      body.innerHTML = history.map(item => {
+        const date = item.attendance_date
+          ? new Date(item.attendance_date).toLocaleDateString()
+          : '-';
+        const time = item.attendance_at
+          ? new Date(item.attendance_at).toLocaleTimeString()
+          : '-';
+
+        return `<tr><td>${date}</td><td>${time}</td></tr>`;
+      }).join('');
+    }
+
+    async function loadStatus() {
+      try {
+        const res = await apiGet('/gym/attendance/status');
+        renderStatus(res.attendance || res);
+      } catch (err) {
+        document.getElementById('statusBox').innerHTML =
+          `<p class="msg err">${err.message}</p>`;
+      }
+    }
+
+    function stopCountdown() {
+      if (countdownTimer) {
+        clearInterval(countdownTimer);
+        countdownTimer = null;
+      }
+    }
+
+    function startCountdown(expiresAt, expiresInSeconds) {
+      stopCountdown();
+
+      const expiryLine = document.getElementById('expiryLine');
+      const end = expiresAt
+        ? new Date(expiresAt).getTime()
+        : Date.now() + Number(expiresInSeconds || 60) * 1000;
+
+      const tick = () => {
+        const remaining = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+
+        if (remaining <= 0) {
+          expiryLine.textContent = 'This QR/code has expired. Generate a new one.';
+          document.getElementById('attendanceCode').textContent = '------';
+          stopCountdown();
+          return;
+        }
+
+        expiryLine.textContent = `Expires in ${remaining} second${remaining === 1 ? '' : 's'}.`;
+      };
+
+      tick();
+      countdownTimer = setInterval(tick, 1000);
+    }
+
+    document.getElementById('btnGenerate').onclick = async () => {
+      const msg = document.getElementById('genMsg');
+      const button = document.getElementById('btnGenerate');
+      const wrap = document.getElementById('qrWrap');
+      const qrDiv = document.getElementById('qrcode');
+
+      msg.className = 'msg';
+      msg.textContent = 'Generating...';
+      button.disabled = true;
+
+      try {
+        const res = await apiPost('/gym/attendance/token', {});
+        const attendance = res.attendance || res;
+
+        if (!attendance.token || !attendance.code) {
+          throw new Error('Attendance credential was not returned.');
+        }
+
+        qrDiv.replaceChildren();
+
+        if (typeof QRCode !== 'undefined') {
+          new QRCode(qrDiv, {
+            text: attendance.token,
+            width: 200,
+            height: 200,
+            correctLevel: QRCode.CorrectLevel.M
+          });
+        } else {
+          qrDiv.textContent = 'QR library unavailable. Use the code below.';
+        }
+
+        document.getElementById('attendanceCode').textContent = attendance.code;
+        wrap.hidden = false;
+
+        msg.className = 'msg ok';
+        msg.textContent = 'Attendance credential ready. Show it to the front desk.';
+
+        startCountdown(attendance.expires_at, attendance.expires_in_seconds);
+      } catch (err) {
+        wrap.hidden = true;
+        stopCountdown();
+        msg.className = 'msg err';
+        msg.textContent = err.message;
+      } finally {
+        button.disabled = false;
+      }
+    };
+
+    window.addEventListener('pagehide', stopCountdown);
+
+    loadStatus();
+  </script>
+</body>
+</html>

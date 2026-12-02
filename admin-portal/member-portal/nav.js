@@ -21,6 +21,7 @@ function bootShell(activePage = '') {
     ['nutrition.html', '&#9678;', 'Meals'],
     ['workouts.html', '&#9635;', 'Workouts'],
     ['progress.html', '&#8599;', 'Progress'],
+    ['attendance.html', '&#128197;', 'Attendance'],
     ['ai-chat.html', '&#10024;', 'AI Chat'],
     ['loyalty.html', '&#9733;', 'Rewards'],
     ['settings.html', '&#9881;', 'Settings']

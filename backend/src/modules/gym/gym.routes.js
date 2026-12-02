@@ -9,6 +9,12 @@ const {
   removeReward
 } = require('./gym.controller');
 const { authenticateToken, authorizeRoles } = require('../../middleware/auth.middleware');
+const {
+  createAttendanceToken,
+  getAttendanceStatus,
+  verifyAttendance,
+  linkWorkout
+} = require('./gym.attendance.controller');
 
 // Public (mobile can read gym name/address)
 router.get('/settings', getSettings);
@@ -38,6 +44,37 @@ router.delete(
   authenticateToken,
   authorizeRoles('admin', 'super_admin', 'gym_manager'),
   removeReward
+);
+
+// Member attendance: members generate their own short-lived credentials.
+router.post(
+  '/attendance/token',
+  authenticateToken,
+  authorizeRoles('user'),
+  createAttendanceToken
+);
+
+router.get(
+  '/attendance/status',
+  authenticateToken,
+  authorizeRoles('user'),
+  getAttendanceStatus
+);
+
+// Staff-only attendance verification.
+router.post(
+  '/attendance/check-in',
+  authenticateToken,
+  authorizeRoles('admin', 'super_admin', 'gym_manager'),
+  verifyAttendance
+);
+
+// Optional link between a member-owned workout log and verified attendance.
+router.post(
+  '/attendance/:attendanceId/link-workout',
+  authenticateToken,
+  authorizeRoles('user'),
+  linkWorkout
 );
 
 module.exports = router;
