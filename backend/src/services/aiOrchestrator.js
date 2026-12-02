@@ -337,100 +337,115 @@ function normalizeHistory(history) {
 // 1. CUSTOM AI
 // ============================================================
 
+
 async function executeCustomAI(message, history, userContext = {}) {
   const startTime = Date.now();
+  const errors = [];
 
-  try {
-    const response = await axios.post(
-      `${PYTHON_AI_API_URL}/api/ai/chat`,
-      {
-        message,
-        user_id: String(
-          userContext.userId ||
-          userContext.user_id ||
-          '1'
-        ),
-        conversation_history: normalizeHistory(history),
-        user_context: userContext
-      },
-      {
-        timeout: DEFAULT_TIMEOUT_MS
+  for (let index = 0; index < PYTHON_AI_ENDPOINTS.length; index++) {
+    const endpoint = PYTHON_AI_ENDPOINTS[index];
+    const endpointLabel = index === 0 ? 'PRIMARY' : 'BACKUP';
+
+    try {
+      console.log(
+        `[Custom AI] Trying ${endpointLabel}: ${endpoint}`
+      );
+
+      const response = await axios.post(
+        `${endpoint}/api/ai/chat`,
+        {
+          message,
+          user_id: String(
+            userContext.userId ||
+            userContext.user_id ||
+            '1'
+          ),
+          conversation_history: normalizeHistory(history),
+          user_context: userContext
+        },
+        {
+          timeout: DEFAULT_TIMEOUT_MS
+        }
+      );
+
+      const rawText = response.data?.response;
+
+      if (
+        response.data?.success === false ||
+        typeof rawText !== 'string' ||
+        !rawText.trim()
+      ) {
+        throw new Error('Custom AI returned an empty response.');
       }
-    );
 
-    const responseTime = Date.now() - startTime;
+      const quality = validateResponse(rawText);
 
-    const rawText = response.data?.response;
+      if (!quality.valid) {
+        throw new Error(quality.reason);
+      }
 
-    if (
-      response.data?.success === false ||
-      typeof rawText !== 'string' ||
-      !rawText.trim()
-    ) {
-      await trackMetrics('custom', responseTime, false);
+      const relevance = validateCustomRelevance(
+        message,
+        quality.response
+      );
 
-      return {
-        provider: 'custom',
-        success: false,
-        error: 'Custom AI returned an empty response.'
-      };
-    }
+      if (!relevance.valid) {
+        throw new Error(relevance.reason);
+      }
 
-    const quality = validateResponse(rawText);
+      const responseTime = Date.now() - startTime;
 
-    if (!quality.valid) {
-      await trackMetrics('custom', responseTime, false);
+      await trackMetrics('custom', responseTime, true);
 
-      return {
-        provider: 'custom',
-        success: false,
-        error: quality.reason
-      };
-    }
-
-    const relevance = validateCustomRelevance(
-      message,
-      quality.response
-    );
-
-    if (!relevance.valid) {
-      await trackMetrics('custom', responseTime, false);
+      console.log(
+        `[Custom AI] Success using ${endpointLabel}.`
+      );
 
       return {
         provider: 'custom',
-        success: false,
-        error: relevance.reason
+        response: quality.response,
+        model: response.data.model_name ||
+          'nutrition-workout-ai-lora',
+        responseTimeMs: responseTime,
+        success: true
       };
+
+    } catch (error) {
+      const reason =
+        error.response?.data?.detail ||
+        error.message ||
+        'Custom AI request failed.';
+
+      errors.push(`${endpointLabel}: ${reason}`);
+
+      console.error(
+        `[Custom AI ${endpointLabel} Error]: ${reason}`
+      );
+
+      if (index < PYTHON_AI_ENDPOINTS.length - 1) {
+        console.warn(
+          '[Custom AI] Primary failed. Trying backup endpoint.'
+        );
+      }
     }
-
-    await trackMetrics('custom', responseTime, true);
-
-    return {
-      provider: 'custom',
-      response: quality.response,
-      model: response.data.model_name || 'nutrition-workout-ai-lora',
-      responseTimeMs: responseTime,
-      success: true
-    };
-
-  } catch (error) {
-    const responseTime = Date.now() - startTime;
-
-    await trackMetrics('custom', responseTime, false);
-
-    const reason = error.code === 'ECONNREFUSED'
-      ? `Custom AI unreachable at ${PYTHON_AI_API_URL}.`
-      : error.message || 'Custom AI request failed.';
-
-    console.error(`[Custom AI Error]: ${reason}`);
-
-    return {
-      provider: 'custom',
-      success: false,
-      error: reason
-    };
   }
+
+  const responseTime = Date.now() - startTime;
+
+  await trackMetrics('custom', responseTime, false);
+
+  const finalError = errors.join(' | ') ||
+    'No Python AI endpoints configured.';
+
+  console.error(`[Custom AI Error]: ${finalError}`);
+
+  return {
+    provider: 'custom',
+    success: false,
+    error: finalError
+  };
 }
+
 
 // ============================================================
 // 2. GROQ
