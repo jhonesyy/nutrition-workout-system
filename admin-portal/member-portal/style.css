@@ -495,7 +495,20 @@ td {
 body { background:radial-gradient(ellipse at 70% -15%,rgba(91,145,65,.13),transparent 38%),var(--bg); }
 .sidebar { background:rgba(8,15,10,.96); backdrop-filter:blur(18px); }
 .brand { font-size:1.65rem; letter-spacing:-1px; }
-.brand::before { content:"✳"; display:inline-grid; place-items:center; width:32px;height:32px;margin-right:9px;border-radius:10px;background:var(--accent);color:#10200d;font-size:20px;vertical-align:middle; }
+.brand::before {
+  content: "";
+  display: inline-block;
+  width: 32px;
+  height: 32px;
+  margin-right: 9px;
+  border-radius: 10px;
+  background-color: var(--accent);
+  vertical-align: middle;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2310200d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6.5 6.5v11M3 9v6M10 4v16M17.5 6.5v11M21 9v6M10 12h7.5M6.5 12H10'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 22px;
+}
 .sidebar a { gap:12px; border:1px solid transparent; }
 .sidebar a .nav-icon { width:22px; text-align:center; font-size:17px; }
 .sidebar a.active { border-color:rgba(184,243,108,.18); box-shadow:inset 3px 0 var(--accent); }
@@ -568,7 +581,18 @@ input,select,textarea { background:#0a120d; border-color:#2b3c30; border-radius:
 }
 
 .coach-ian-icon {
-  font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
+}
+
+.coach-ian-icon svg {
+  display: block;
+  width: 19px;
+  height: 19px;
 }
 /* Mobile navigation: show every link, including Logout */
 @media (max-width: 900px) {
@@ -634,4 +658,74 @@ input,select,textarea { background:#0a120d; border-color:#2b3c30; border-radius:
   #coachIanMessengerBtn {
     bottom: calc(145px + env(safe-area-inset-bottom)) !important;
   }
+}
+
+/* =========================================================
+   NUTRIFIT SHARED ANIMATIONS
+   GSAP + AOS + LOTTIE
+   ========================================================= */
+
+.main button,
+.main .btn,
+.main input[type="submit"] {
+    -webkit-tap-highlight-color: transparent;
+}
+
+.main button:active,
+.main .btn:active,
+.main input[type="submit"]:active {
+    transform: scale(.97);
+}
+
+[data-aos] {
+    will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    [data-aos],
+    .main {
+        animation: none !important;
+        transition: none !important;
+    }
+
+    .main button:active,
+    .main .btn:active,
+    .main input[type="submit"]:active {
+        transform: none;
+    }
+}
+
+/* NUTRIFIT DASHBOARD CARD HOVER */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .dashboard-grid > .card,
+  .dashboard-content > .card {
+    transition:
+      transform .25s ease,
+      border-color .25s ease,
+      box-shadow .25s ease;
+  }
+
+  .dashboard-grid > .card:hover,
+  .dashboard-content > .card:hover {
+    transform: translateY(-5px);
+    border-color: rgba(184, 243, 108, .4);
+    box-shadow: 0 14px 32px rgba(0, 0, 0, .28);
+  }
+}
+
+/* NutriFit navigation SVG icons */
+.sidebar a .nav-icon {
+  display: inline-flex;
+  flex: 0 0 22px;
+  width: 22px;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.sidebar a .nav-icon svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
 }

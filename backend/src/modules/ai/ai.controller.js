@@ -383,7 +383,7 @@ exports.updateAIConfig = async (req, res) => {
   try {
     const { default_provider, enabled_providers } = req.body;
 
-    const validProviders = ['custom', 'groq', 'gemini'];
+    const validProviders = ['custom', 'groq', 'cloudflare'];
 
     if (default_provider && !validProviders.includes(default_provider)) {
       return badRequest(res, 'Invalid default provider');
@@ -402,7 +402,7 @@ exports.updateAIConfig = async (req, res) => {
 
     await aiOrchestrator.updateConfig(
       default_provider || 'custom',
-      enabled_providers ? enabled_providers.join(',') : 'custom,groq,gemini'
+      enabled_providers ? enabled_providers.join(',') : 'custom,groq,cloudflare'
     );
 
     return success(res, null, 'AI configuration updated successfully');

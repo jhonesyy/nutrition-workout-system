@@ -14,6 +14,11 @@ const {
 // AI CLIENTS
 // ============================================================
 const groq = process.env.GROQ_API_KEY ? new Groq({ apiKey: process.env.GROQ_API_KEY }) : null;
+
+const CLOUDFLARE_ACCOUNT_ID = process.env.CLOUDFLARE_ACCOUNT_ID || '';
+const CLOUDFLARE_API_TOKEN = process.env.CLOUDFLARE_API_TOKEN || '';
+const CLOUDFLARE_MODEL =
+  process.env.CLOUDFLARE_MODEL || '@cf/meta/llama-3.1-8b-instruct-fast';
 const genAI = process.env.GEMINI_API_KEY ? new GoogleGenerativeAI(process.env.GEMINI_API_KEY) : null;
 
 // Prefer qwen first — gpt-oss models often fail strict JSON validation on free tier
@@ -291,41 +296,68 @@ async function generateWithAI(prompt, systemPrompt = null, options = {}) {
     }
   }
 
-  // 2. GEMINI
-  if (genAI) {
-    for (const modelName of GEMINI_MODELS) {
-      try {
-        const model = genAI.getGenerativeModel({
-          model: modelName,
-          generationConfig: {
-            temperature,
-            maxOutputTokens: maxTokens,
-            ...(responseSchema
-              ? {
-                  responseMimeType: 'application/json',
-                  responseSchema: sanitizeSchemaForGemini(responseSchema),
-                }
-              : {}),
-          },
-        });
+  // 2. CLOUDFLARE WORKERS AI
+  if (CLOUDFLARE_ACCOUNT_ID && CLOUDFLARE_API_TOKEN) {
+    let timeout;
 
-        const fullPrompt = systemPrompt ? `${systemPrompt}\n\n${prompt}` : prompt;
-        const result = await model.generateContent(fullPrompt);
-        const text = result.response.text()?.trim();
-        if (text) {
-          console.log(`[AI] Gemini ${modelName} returned ${text.length} chars`);
-          return { text, provider: 'gemini', model: modelName };
+    try {
+      const controller = new AbortController();
+      timeout = setTimeout(() => controller.abort(), timeoutMs);
+
+      const response = await fetch(
+        `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(CLOUDFLARE_ACCOUNT_ID)}/ai/v1/chat/completions`,
+        {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${CLOUDFLARE_API_TOKEN}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            model: CLOUDFLARE_MODEL,
+            messages,
+            temperature,
+            max_tokens: maxTokens
+          }),
+          signal: controller.signal
         }
-        throw new Error('Empty Gemini response');
-      } catch (err) {
-        const msg = err.message || String(err);
-        console.warn(`[Gemini] ${modelName} failed:`, msg);
-        errors.push(`gemini/${modelName}: ${msg}`);
+      );
+
+      const data = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        const detail = Array.isArray(data.errors)
+          ? data.errors.map(item => item.message).filter(Boolean).join('; ')
+          : '';
+
+        throw new Error(
+          detail || data.error?.message || `Cloudflare HTTP ${response.status}`
+        );
       }
+
+      const text = data.choices?.[0]?.message?.content?.trim();
+
+      if (text) {
+        console.log(`[AI] Cloudflare ${CLOUDFLARE_MODEL} returned ${text.length} chars`);
+        return {
+          text,
+          provider: 'cloudflare',
+          model: data.model || CLOUDFLARE_MODEL
+        };
+      }
+
+      throw new Error('Empty Cloudflare response');
+    } catch (err) {
+      const msg = err.message || String(err);
+      console.warn('[Cloudflare] Recommendation generation failed:', msg);
+      errors.push(`cloudflare/${CLOUDFLARE_MODEL}: ${msg}`);
+    } finally {
+      if (timeout) clearTimeout(timeout);
     }
+  } else {
+    errors.push('cloudflare: credentials are not configured');
   }
 
-  throw new Error(`All AI providers failed (Groq + Gemini). Details: ${errors.join(' | ')}`);
+  throw new Error(`All AI providers failed (Groq + Cloudflare). Details: ${errors.join(' | ')}`);
 }
 
 // ============================================================

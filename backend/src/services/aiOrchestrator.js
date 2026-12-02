@@ -16,6 +16,66 @@ const genAI = process.env.GEMINI_API_KEY
   ? new GoogleGenerativeAI(process.env.GEMINI_API_KEY)
   : null;
 
+const CLOUDFLARE_ACCOUNT_ID = process.env.CLOUDFLARE_ACCOUNT_ID || '';
+const CLOUDFLARE_API_TOKEN = process.env.CLOUDFLARE_API_TOKEN || '';
+const CLOUDFLARE_MODEL =
+  process.env.CLOUDFLARE_MODEL || '@cf/meta/llama-3.1-8b-instruct-fast';
+
+async function requestCloudflareAI(messages, options = {}) {
+  if (!CLOUDFLARE_ACCOUNT_ID || !CLOUDFLARE_API_TOKEN) {
+    throw new Error('Cloudflare Workers AI credentials are not configured.');
+  }
+
+  const controller = new AbortController();
+  const timeoutMs = Number(options.timeoutMs) || DEFAULT_TIMEOUT_MS;
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
+
+  try {
+    const response = await fetch(
+      `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(CLOUDFLARE_ACCOUNT_ID)}/ai/v1/chat/completions`,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${CLOUDFLARE_API_TOKEN}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          model: CLOUDFLARE_MODEL,
+          messages,
+          temperature: options.temperature ?? 0.5,
+          max_tokens: options.maxTokens ?? 2048
+        }),
+        signal: controller.signal
+      }
+    );
+
+    const data = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+      const detail = Array.isArray(data.errors)
+        ? data.errors.map(item => item.message).filter(Boolean).join('; ')
+        : '';
+
+      throw new Error(
+        detail || data.error?.message || `Cloudflare HTTP ${response.status}`
+      );
+    }
+
+    const text = data.choices?.[0]?.message?.content;
+
+    if (typeof text !== 'string' || !text.trim()) {
+      throw new Error('Cloudflare returned an empty response.');
+    }
+
+    return {
+      text: text.trim(),
+      model: data.model || CLOUDFLARE_MODEL
+    };
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 const normalizePythonAIUrl = (url) =>
   String(url || '')
     .trim()
@@ -47,9 +107,9 @@ const DEFAULT_TIMEOUT_MS =
 // PROVIDER CONFIGURATION
 // ============================================================
 
-const VALID_PROVIDERS = ['groq', 'gemini', 'custom'];
+const VALID_PROVIDERS = ['custom', 'groq', 'cloudflare'];
 
-const DEFAULT_ENABLED_PROVIDERS = ['groq', 'gemini', 'custom'];
+const DEFAULT_ENABLED_PROVIDERS = ['custom', 'groq', 'cloudflare'];
 
 // ============================================================
 // METRICS
@@ -99,14 +159,14 @@ async function getConfig() {
     console.error('[AI Config] Database config unavailable:', error.message);
 
     return {
-      default_provider: 'groq',
-      enabled_providers: 'groq,gemini,custom'
+      default_provider: 'custom',
+      enabled_providers: 'custom,groq,cloudflare'
     };
   }
 }
 
 function parseEnabledProviders(config) {
-  const raw = config.enabled_providers || 'groq,gemini,custom';
+  const raw = config.enabled_providers || 'custom,groq,cloudflare';
 
   const providers = raw
     .split(',')
@@ -613,13 +673,72 @@ async function executeGemini(message, history, userContext = {}) {
 // PROVIDER EXECUTION
 // ============================================================
 
+async function executeCloudflare(message, history, userContext = {}) {
+  const startTime = Date.now();
+
+  try {
+    const messages = [
+      {
+        role: 'system',
+        content: buildPersonaSystemPrompt(userContext)
+      },
+      ...normalizeHistory(history).map(item => ({
+        role: item.role,
+        content: item.content
+      })),
+      {
+        role: 'user',
+        content: message
+      }
+    ];
+
+    const result = await requestCloudflareAI(messages, {
+      temperature: 0.5,
+      maxTokens: 2048
+    });
+
+    const responseTime = Date.now() - startTime;
+    const quality = validateResponse(result.text);
+
+    if (!quality.valid) {
+      await trackMetrics('cloudflare', responseTime, false);
+
+      return {
+        provider: 'cloudflare',
+        success: false,
+        error: quality.reason
+      };
+    }
+
+    await trackMetrics('cloudflare', responseTime, true);
+
+    return {
+      provider: 'cloudflare',
+      response: quality.response,
+      model: result.model,
+      responseTimeMs: responseTime,
+      success: true
+    };
+  } catch (error) {
+    const responseTime = Date.now() - startTime;
+    await trackMetrics('cloudflare', responseTime, false);
+
+    console.error('[Cloudflare Error]:', error.message);
+
+    return {
+      provider: 'cloudflare',
+      success: false,
+      error: error.message || 'Cloudflare AI request failed.'
+    };
+  }
+}
 async function executeProvider(provider, message, history, userContext) {
   switch (provider) {
     case 'groq':
       return executeGroq(message, history, userContext);
 
-    case 'gemini':
-      return executeGemini(message, history, userContext);
+    case 'cloudflare':
+      return executeCloudflare(message, history, userContext);
 
     case 'custom':
       return executeCustomAI(message, history, userContext);
@@ -666,7 +785,7 @@ async function routeAIRequest(
     .toLowerCase();
 
   // Explicit provider selection takes priority.
-  // Otherwise prefer Groq, then Gemini, then custom.
+  // Automatic order: Custom Local, Groq, Cloudflare.
   let targetProvider;
 
   if (
@@ -676,24 +795,12 @@ async function routeAIRequest(
   ) {
     targetProvider = requested;
   } else {
-    const configuredDefault = String(
-      config.default_provider || ''
-    ).trim().toLowerCase();
-
-    // Do not allow old database setting "custom"
-    // to keep the broken custom model as default.
-    targetProvider =
-      configuredDefault !== 'custom' &&
-      enabledProviders.includes(configuredDefault)
-        ? configuredDefault
-        : enabledProviders.includes('groq')
-          ? 'groq'
-          : enabledProviders.includes('gemini')
-            ? 'gemini'
-            : 'custom';
+    targetProvider = ['custom', 'groq', 'cloudflare'].find(provider =>
+      enabledProviders.includes(provider)
+    );
   }
 
-  const fallbackOrder = ['groq', 'gemini', 'custom'];
+  const fallbackOrder = ['custom', 'groq', 'cloudflare'];
 
   const providersToTry = [
     targetProvider,
@@ -1019,6 +1126,66 @@ async function executeSystemGemini(message, history, sourceContext) {
   }
 }
 
+async function executeSystemCloudflare(message, history, sourceContext) {
+  const startTime = Date.now();
+
+  try {
+    const messages = [
+      {
+        role: 'system',
+        content: buildSystemModePrompt(sourceContext)
+      },
+      ...normalizeHistory(history).map(item => ({
+        role: item.role,
+        content: item.content
+      })),
+      {
+        role: 'user',
+        content: message
+      }
+    ];
+
+    const result = await requestCloudflareAI(messages, {
+      temperature: 0.3,
+      maxTokens: 2048
+    });
+
+    const responseTime = Date.now() - startTime;
+    const quality = validateResponse(result.text);
+
+    if (!quality.valid) {
+      await trackMetrics('cloudflare', responseTime, false);
+
+      return {
+        provider: 'cloudflare',
+        success: false,
+        error: quality.reason
+      };
+    }
+
+    await trackMetrics('cloudflare', responseTime, true);
+
+    return {
+      provider: 'cloudflare',
+      response: quality.response,
+      model: result.model,
+      responseTimeMs: responseTime,
+      success: true
+    };
+  } catch (error) {
+    const responseTime = Date.now() - startTime;
+    await trackMetrics('cloudflare', responseTime, false);
+
+    console.error('[System Mode Cloudflare Error]:', error.message);
+
+    return {
+      provider: 'cloudflare',
+      success: false,
+      error: error.message || 'System Mode Cloudflare request failed.'
+    };
+  }
+}
+
 async function routeSystemAIRequest(
   requestedProvider,
   message,
@@ -1028,21 +1195,21 @@ async function routeSystemAIRequest(
   const config = await getConfig();
 
   const enabledProviders = parseEnabledProviders(config)
-    .filter(provider => provider === 'groq' || provider === 'gemini');
+    .filter(provider => provider === 'groq' || provider === 'cloudflare');
 
   if (!enabledProviders.length) {
     return {
       success: false,
-      error: 'System Mode requires Groq or Gemini. Enable at least one of these providers in AI configuration.'
+      error: 'System Mode requires Groq or Cloudflare. Enable at least one of these providers in AI configuration.'
     };
   }
 
   const requested = String(requestedProvider || 'auto').toLowerCase();
 
-  if (!['auto', 'groq', 'gemini'].includes(requested)) {
+  if (!['auto', 'groq', 'cloudflare'].includes(requested)) {
     return {
       success: false,
-      error: 'Invalid System Mode provider. Use auto, groq, or gemini.'
+      error: 'Invalid System Mode provider. Use auto, groq, or cloudflare.'
     };
   }
 
@@ -1054,7 +1221,7 @@ async function routeSystemAIRequest(
   }
 
   const providerOrder = requested === 'auto'
-    ? ['groq', 'gemini'].filter(provider => enabledProviders.includes(provider))
+    ? ['groq', 'cloudflare'].filter(provider => enabledProviders.includes(provider))
     : [
         requested,
         ...enabledProviders.filter(provider => provider !== requested)
@@ -1065,7 +1232,7 @@ async function routeSystemAIRequest(
   for (const provider of providerOrder) {
     const result = provider === 'groq'
       ? await executeSystemGroq(message, history, sourceContext)
-      : await executeSystemGemini(message, history, sourceContext);
+      : await executeSystemCloudflare(message, history, sourceContext);
 
     if (result.success) {
       return result;

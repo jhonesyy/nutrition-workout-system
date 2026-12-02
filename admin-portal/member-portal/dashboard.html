@@ -43,6 +43,68 @@
       margin-bottom: 17px;
     }
 
+    /* High-visibility dashboard loading bars */
+    .dashboard-skeleton {
+      display: inline-block !important;
+      width: 5.5rem;
+      height: 1.2em;
+      min-width: 5.5rem;
+      min-height: 1.2em;
+      vertical-align: middle;
+      border-radius: 8px;
+      color: transparent !important;
+      background: #b6f36b !important;
+      background-image: linear-gradient(
+        110deg,
+        #82bd36 0%,
+        #d9ff9c 45%,
+        #a4e84f 60%,
+        #82bd36 100%
+      ) !important;
+      background-size: 220% 100% !important;
+      animation: dashboardPulse .75s ease-in-out infinite alternate !important;
+      box-shadow: 0 0 10px rgba(182,243,107,.65);
+      pointer-events: none;
+      user-select: none;
+    }
+
+    #nutritionStatus.dashboard-skeleton,
+    #nutritionGoal.dashboard-skeleton {
+      width: 12rem;
+      max-width: 85%;
+    }
+
+    #nutritionCalories.dashboard-skeleton {
+      width: 9rem;
+      height: 1.5em;
+    }
+
+    #macroProtein.dashboard-skeleton,
+    #macroCarbs.dashboard-skeleton,
+    #macroFat.dashboard-skeleton {
+      width: 3rem;
+      min-width: 3rem;
+    }
+
+    @keyframes dashboardPulse {
+      from {
+        opacity: .4;
+        filter: brightness(.8);
+        transform: scaleX(.94);
+      }
+      to {
+        opacity: 1;
+        filter: brightness(1.5);
+        transform: scaleX(1);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .dashboard-skeleton {
+        animation: none !important;
+        opacity: 1;
+      }
+    }
     .stat-value {
       margin-bottom: 8px;
     }
@@ -223,7 +285,8 @@
         font-size: 15px;
       }
 
-      .stat-value {
+  
+    .stat-value {
         font-size: 1.45rem;
       }
 
@@ -236,6 +299,7 @@
       }
     }
   </style>
+  <link rel="stylesheet" href="https://unpkg.com/aos@2.3.4/dist/aos.css" />
 </head>
 
 <body>
@@ -260,28 +324,28 @@
         <div class="card dashboard-stat">
           <div class="stat-decoration decoration-green">K</div>
           <div class="stat-label">Daily Calories Target</div>
-          <div class="stat-value" id="statCalories">—</div>
+          <div class="stat-value" id="statCalories">0</div>
           <div class="muted">kcal per day</div>
         </div>
 
         <div class="card dashboard-stat">
           <div class="stat-decoration decoration-purple">S</div>
           <div class="stat-label">Steps Today</div>
-          <div class="stat-value" id="statSteps">—</div>
+          <div class="stat-value" id="statSteps">0</div>
           <div class="muted">Daily movement</div>
         </div>
 
         <div class="card dashboard-stat">
           <div class="stat-decoration decoration-orange">A</div>
           <div class="stat-label">Active Calories</div>
-          <div class="stat-value" id="statActive">—</div>
+          <div class="stat-value" id="statActive">0</div>
           <div class="muted">kcal burned</div>
         </div>
 
         <div class="card dashboard-stat">
           <div class="stat-decoration decoration-yellow">P</div>
           <div class="stat-label">Loyalty Points</div>
-          <div class="stat-value" id="statLoyalty">—</div>
+          <div class="stat-value" id="statLoyalty">0</div>
           <div class="muted">Available points</div>
         </div>
 
@@ -371,6 +435,10 @@
 
   <script src="api.js"></script>
   <script src="nav.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://unpkg.com/@lottiefiles/lottie-player@latest/dist/lottie-player.js"></script>
+  <script src="https://unpkg.com/aos@2.3.4/dist/aos.js"></script>
+  <script src="animations.js"></script>
 
   <script>
     // Initialize member navigation.
@@ -378,13 +446,66 @@
 
     function setText(id, value) {
       const element = document.getElementById(id);
+      if (!element) return;
 
-      if (element) {
-        element.textContent = value ?? '—';
+      element.classList.remove('dashboard-skeleton');
+
+      const animatedIds = [
+        'statCalories',
+        'statSteps',
+        'statActive',
+        'statLoyalty',
+        'nutritionCalories',
+        'nutritionGoal',
+        'macroProtein',
+        'macroCarbs',
+        'macroFat'
+      ];
+
+      const text = String(value ?? '');
+      const match = text.match(/^(.*?)(-?[\d,]+(?:\.\d+)?)(.*)$/);
+
+      if (
+        animatedIds.includes(id) &&
+        match &&
+        window.NutriFitAnimations &&
+        typeof window.NutriFitAnimations.animateCounter === 'function'
+      ) {
+        const number = Number(match[2].replace(/,/g, ''));
+
+        if (Number.isFinite(number)) {
+          element.textContent = match[1] + '0' + match[3];
+
+          window.NutriFitAnimations.animateCounter(element, number, {
+            delay: 1.2,
+            prefix: match[1],
+            suffix: match[3],
+            decimals: (match[2].split('.')[1] || '').length
+          });
+          return;
+        }
       }
+
+      element.textContent = value ?? '\u2014';
     }
 
     async function loadDashboard() {
+      const loadingIds = [
+        'statCalories',
+        'statSteps',
+        'statActive',
+        'statLoyalty',
+        'nutritionStatus',
+        'nutritionCalories',
+        'nutritionGoal',
+        'macroProtein',
+        'macroCarbs',
+        'macroFat'
+      ];
+
+      loadingIds.forEach(id => {
+        document.getElementById(id)?.classList.add('dashboard-skeleton');
+      });
 
       // 1. Daily calorie target.
       try {
@@ -399,12 +520,12 @@
           'statCalories',
           target !== undefined && target !== null
             ? Math.round(Number(target)).toLocaleString()
-            : '—'
+            : '\u2014'
         );
 
       } catch (error) {
         console.error('Calorie target error:', error);
-        setText('statCalories', '—');
+        setText('statCalories', '\u2014');
       }
 
       // 2. Loyalty points.
@@ -419,12 +540,12 @@
           'statLoyalty',
           points !== undefined && points !== null
             ? Number(points).toLocaleString()
-            : '—'
+            : '\u2014'
         );
 
       } catch (error) {
         console.error('Loyalty points error:', error);
-        setText('statLoyalty', '—');
+        setText('statLoyalty', '\u2014');
       }
 
       // 3. Today's nutrition summary.
@@ -465,19 +586,36 @@
         const progressBar = document.getElementById('barCalories');
 
         if (progressBar) {
-          progressBar.style.width = `${percentage}%`;
+          const reducedMotion = window.matchMedia &&
+            window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+          progressBar.style.transition = reducedMotion
+            ? 'none'
+            : 'width 1.2s cubic-bezier(0.22, 1, 0.36, 1)';
+
+          progressBar.style.width = '0%';
+
+          if (reducedMotion) {
+            progressBar.style.width = `${percentage}%`;
+          } else {
+            window.setTimeout(() => {
+              requestAnimationFrame(() => {
+                progressBar.style.width = `${percentage}%`;
+              });
+            }, 1500);
+          }
         }
 
       } catch (error) {
         console.error('Nutrition summary error:', error);
 
         setText('nutritionStatus', 'Could not load nutrition data');
-        setText('nutritionCalories', '—');
+        setText('nutritionCalories', '\u2014');
         setText('nutritionGoal', 'Nutrition information unavailable');
 
-        setText('macroProtein', '—');
-        setText('macroCarbs', '—');
-        setText('macroFat', '—');
+        setText('macroProtein', '\u2014');
+        setText('macroCarbs', '\u2014');
+        setText('macroFat', '\u2014');
       }
 
       // 4. Today's health activity.
@@ -522,5 +660,10 @@
 
     startDashboard();
   </script>
+
 </body>
 </html>
+
+
+
+

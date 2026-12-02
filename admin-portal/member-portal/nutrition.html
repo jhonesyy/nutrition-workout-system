@@ -82,6 +82,30 @@
       .summary-macro strong { display: block; font-size: 1.05rem; }
       .summary-macro span { color: var(--muted); font-size: .75rem; }
 
+      .macro-track {
+        height: 5px;
+        margin-top: 9px;
+        overflow: hidden;
+        border-radius: 999px;
+        background: rgba(255,255,255,.10);
+      }
+
+      .macro-fill {
+        display: block;
+        width: 0%;
+        height: 100%;
+        border-radius: inherit;
+        transition: width 1.2s cubic-bezier(.22, 1, .36, 1);
+      }
+
+      .protein-fill { background: #42c77a; }
+      .carbs-fill { background: #e9bd55; }
+      .fat-fill { background: #55a8ed; }
+
+      @media (prefers-reduced-motion: reduce) {
+        .macro-fill { transition: none; }
+      }
+
       .feature-card {
         background: linear-gradient(145deg, #19251c, #151e18);
       }
@@ -321,7 +345,8 @@
         .summary-value { font-size: 1.7rem; }
       }
     </style>
-  </head>
+    <link rel="stylesheet" href="https://unpkg.com/aos@2.3.4/dist/aos.css" />
+</head>
 
   <body>
     <div class="app" id="app">
@@ -367,14 +392,17 @@
                 <div class="summary-macro">
                   <strong id="summaryProtein">0g</strong>
                   <span>Protein</span>
+                  <div class="macro-track"><span class="macro-fill protein-fill" id="proteinMacroBar"></span></div>
                 </div>
                 <div class="summary-macro">
                   <strong id="summaryCarbs">0g</strong>
                   <span>Carbs</span>
+                  <div class="macro-track"><span class="macro-fill carbs-fill" id="carbsMacroBar"></span></div>
                 </div>
                 <div class="summary-macro">
                   <strong id="summaryFat">0g</strong>
                   <span>Fat</span>
+                  <div class="macro-track"><span class="macro-fill fat-fill" id="fatMacroBar"></span></div>
                 </div>
               </div>
             </div>
@@ -539,7 +567,41 @@
 
         function setText(id, value) {
           const element = $(id);
-          if (element) element.textContent = value ?? '—';
+          if (!element) return;
+
+          const animatedIds = [
+            'summaryCalories',
+            'summaryGoal',
+            'summaryProtein',
+            'summaryCarbs',
+            'summaryFat'
+          ];
+
+          const text = String(value ?? '');
+          const match = text.match(/^(.*?)(-?[\d,]+(?:\.\d+)?)(.*)$/);
+
+          if (
+            animatedIds.includes(id) &&
+            match &&
+            window.NutriFitAnimations &&
+            typeof window.NutriFitAnimations.animateCounter === 'function'
+          ) {
+            const number = Number(match[2].replace(/,/g, ''));
+
+            if (Number.isFinite(number)) {
+              element.textContent = match[1] + '0' + match[3];
+
+              window.NutriFitAnimations.animateCounter(element, number, {
+                delay: 1.2,
+                prefix: match[1],
+                suffix: match[3],
+                decimals: (match[2].split('.')[1] || '').length
+              });
+              return;
+            }
+          }
+
+          element.textContent = value ?? '';
         }
 
         async function loadSummary() {
@@ -556,21 +618,73 @@
 
             setText(
               'summaryBox',
-              `Daily intake: ${Math.round(cal)} kcal · P ${Math.round(p)}g · C ${Math.round(cb)}g · F ${Math.round(f)}g`
+                            `Daily intake: ${Math.round(cal)} kcal \u00B7 P ${Math.round(p)}g \u00B7 C ${Math.round(cb)}g \u00B7 F ${Math.round(f)}g`
             );
 
             setText('summaryCalories', `${Math.round(cal).toLocaleString()} kcal`);
             setText('summaryGoal', `Daily target: ${Math.round(target).toLocaleString()} kcal`);
             setText('summaryProtein', `${Math.round(p)}g`);
             setText('summaryCarbs', `${Math.round(cb)}g`);
+
+            // Animate the relative share of consumed macronutrients.
+            const macroTotal = p + cb + f;
+            const macroBars = [
+              ['proteinMacroBar', p],
+              ['carbsMacroBar', cb],
+              ['fatMacroBar', f]
+            ];
+
+            const reducedMacroMotion = window.matchMedia &&
+              window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+            macroBars.forEach(([id, amount]) => {
+              const bar = document.getElementById(id);
+              if (!bar) return;
+
+              const share = macroTotal > 0
+                ? Math.min(100, Math.max(0, (amount / macroTotal) * 100))
+                : 0;
+
+              bar.style.width = '0%';
+
+              if (reducedMacroMotion) {
+                bar.style.width = `${share}%`;
+              } else {
+                window.setTimeout(() => {
+                  requestAnimationFrame(() => {
+                    bar.style.width = `${share}%`;
+                  });
+                }, 1200);
+              }
+            });
             setText('summaryFat', `${Math.round(f)}g`);
 
-            $('calBar').style.width =
-              Math.min(100, Math.round((cal / target) * 100)) + '%';
+            const caloriePercentage = Math.min(100, Math.round((cal / target) * 100));
+            const calorieBar = calBar;
+
+            if (calorieBar) {
+              const reducedMotion = window.matchMedia &&
+                window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+              calorieBar.style.transition = reducedMotion
+                ? 'none'
+                : 'width 1.2s cubic-bezier(0.22, 1, 0.36, 1)';
+              calorieBar.style.width = '0%';
+
+              if (reducedMotion) {
+                calorieBar.style.width = `${caloriePercentage}%`;
+              } else {
+                window.setTimeout(() => {
+                  requestAnimationFrame(() => {
+                    calorieBar.style.width = `${caloriePercentage}%`;
+                  });
+                }, 1200);
+              }
+            }
 
           } catch (e) {
             setText('summaryBox', e.message || 'Could not load summary');
-            setText('summaryCalories', '—');
+            setText('summaryCalories', 'â€”');
           }
         }
 
@@ -591,9 +705,9 @@
 
             body.innerHTML = rows.map(m => `
               <tr>
-                <td>${m.meal_type || '—'}</td>
+                <td>${m.meal_type || 'â€”'}</td>
                 <td>${m.food_name || ('#' + (m.food_id || ''))}</td>
-                <td>${m.calories ?? '—'}</td>
+                <td>${m.calories ?? 'â€”'}</td>
                 <td>
                   <button
                     class="btn secondary"
@@ -649,9 +763,9 @@
             let html = `
               <p class="muted" style="margin-bottom:10px">
                 Remaining:
-                <strong>${Math.round(rem.calories ?? 0)}</strong> kcal ·
-                P ${Math.round(rem.protein_g ?? 0)}g ·
-                C ${Math.round(rem.carbs_g ?? 0)}g ·
+                <strong>${Math.round(rem.calories ?? 0)}</strong> kcal Â·
+                P ${Math.round(rem.protein_g ?? 0)}g Â·
+                C ${Math.round(rem.carbs_g ?? 0)}g Â·
                 F ${Math.round(rem.fat_g ?? 0)}g
               </p>
             `;
@@ -662,7 +776,7 @@
               html += `
                 <div style="margin:18px 0 8px">
                   <strong style="text-transform:capitalize">${g.meal_type}</strong>
-                  <span class="muted"> — ${g.reason || ''}</span>
+                  <span class="muted"> â€” ${g.reason || ''}</span>
                 </div>
               `;
 
@@ -674,13 +788,13 @@
               html += foods.map(f => `
                 <div class="recommend-item">
                   <strong>${f.name || 'Unknown'}</strong>
-                  <span class="muted"> · ID ${f.id ?? '—'}</span>
+                  <span class="muted"> Â· ID ${f.id ?? 'â€”'}</span>
 
                   <div class="muted">
-                    ${f.calories ?? '—'} kcal ·
-                    P ${f.protein_g ?? '—'}g ·
-                    C ${f.carbs_g ?? '—'}g ·
-                    F ${f.fat_g ?? '—'}g
+                    ${f.calories ?? 'â€”'} kcal Â·
+                    P ${f.protein_g ?? 'â€”'}g Â·
+                    C ${f.carbs_g ?? 'â€”'}g Â·
+                    F ${f.fat_g ?? 'â€”'}g
                   </div>
 
                   <button
@@ -956,7 +1070,7 @@
                     ? `<ul>${meal.items.map(item => `
                         <li>
                           ${escapeHTML(item.name)}
-                          — ${Number(item.portion_g || 0)}g
+                          â€” ${Number(item.portion_g || 0)}g
                         </li>
                       `).join('')}</ul>`
                     : '<p class="muted">No ingredient details provided.</p>'
@@ -1117,5 +1231,10 @@
         loadRecommend();
       });
     </script>
-  </body>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://unpkg.com/@lottiefiles/lottie-player@latest/dist/lottie-player.js"></script>
+  <script src="https://unpkg.com/aos@2.3.4/dist/aos.js"></script>
+  <script src="animations.js"></script>
+</body>
   </html>
+

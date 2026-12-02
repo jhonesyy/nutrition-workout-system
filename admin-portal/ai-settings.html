@@ -3,52 +3,147 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>AI Settings - Admin Portal</title>
+  <meta name="theme-color" content="#14291b">
+  <title>AI Settings | NutriFit Admin</title>
+
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="ai-settings.css">
 </head>
+
 <body>
   <header class="admin-header">
-    <h1>AI Provider Management</h1>
-    <a href="dashboard.html" class="back-btn">← Back to Dashboard</a>
+    <div class="header-content">
+      <div>
+        <span class="eyebrow">NUTRIFIT ADMINISTRATION</span>
+        <h1>AI Provider Management</h1>
+        <p>Manage AI providers and monitor their performance.</p>
+      </div>
+
+      <a href="dashboard.html" class="back-btn">
+        <span aria-hidden="true">←</span>
+        Back to Dashboard
+      </a>
+    </div>
   </header>
 
   <main class="admin-content">
-    <!-- Metrics Section -->
+
+    <section class="page-intro">
+      <div>
+        <h2>AI Overview</h2>
+        <p>Review provider usage, reliability, and response speed.</p>
+      </div>
+      <span class="status-indicator">
+        <span class="status-dot"></span>
+        Provider monitoring
+      </span>
+    </section>
+
     <section class="metrics-section">
-      <h2>Provider Performance Metrics</h2>
-      <div class="metrics-grid" id="metrics-grid">
-        <p>Loading metrics...</p>
+      <div class="section-heading">
+        <div>
+          <h2>Provider Performance</h2>
+          <p>Historical request statistics for supported providers.</p>
+        </div>
+      </div>
+
+      <div class="metrics-grid" id="metrics-grid" aria-live="polite">
+        <p class="loading-state">Loading provider metrics...</p>
       </div>
     </section>
 
-    <!-- Configuration Section -->
     <section class="config-section">
-      <h2>AI Configuration</h2>
+      <div class="section-heading">
+        <div>
+          <h2>AI Configuration</h2>
+          <p>Choose your default provider and control which providers are available.</p>
+        </div>
+      </div>
+
       <form id="ai-config-form">
+
         <div class="form-group">
-          <label for="default-provider">Default AI Provider (Fallback)</label>
+          <label for="default-provider">Default AI Provider</label>
           <select id="default-provider" name="default_provider">
             <option value="custom">Custom Trained AI (Local)</option>
-            <option value="groq">Groq (Ultra-Fast)</option>
-            <option value="gemini">Google Gemini (Advanced)</option>
+            <option value="groq">Groq</option>
+            <option value="cloudflare">Cloudflare Workers AI</option>
           </select>
+          <small>
+            Used as the configured default provider. Actual fallback order depends
+            on the selected chat mode and provider availability.
+          </small>
         </div>
 
         <div class="form-group">
           <label>Enabled Providers</label>
-          <div class="checkbox-group">
-            <label><input type="checkbox" name="enabled_providers" value="custom" checked> Custom Trained AI</label>
-            <label><input type="checkbox" name="enabled_providers" value="groq" checked> Groq</label>
-            <label><input type="checkbox" name="enabled_providers" value="gemini" checked> Google Gemini</label>
+          <p class="field-description">
+            Enabled providers can be used by the AI system.
+          </p>
+
+          <div class="provider-list">
+
+            <label class="provider-option">
+              <input
+                type="checkbox"
+                name="enabled_providers"
+                value="custom"
+                checked
+              >
+              <span class="provider-info">
+                <strong>Custom Trained AI</strong>
+                <small>Local NutriFit model</small>
+              </span>
+              <span class="provider-tag local">LOCAL</span>
+            </label>
+
+            <label class="provider-option">
+              <input
+                type="checkbox"
+                name="enabled_providers"
+                value="groq"
+                checked
+              >
+              <span class="provider-info">
+                <strong>Groq</strong>
+                <small>Fast cloud AI inference</small>
+              </span>
+              <span class="provider-tag">CLOUD</span>
+            </label>
+
+            <label class="provider-option">
+              <input
+                type="checkbox"
+                name="enabled_providers"
+                value="cloudflare"
+                checked
+              >
+              <span class="provider-info">
+                <strong>Cloudflare Workers AI</strong>
+                <small>Cloudflare-hosted AI fallback</small>
+              </span>
+              <span class="provider-tag free">Cloud</span>
+            </label>
+
           </div>
-          <small style="color: #666; display: block; margin-top: 5px;">Unchecking a provider will disable it for all users. API keys must still be configured in the backend environment variables.</small>
+
+          <p class="notice">
+            <strong>Important:</strong>
+            Disabling a provider makes it unavailable to users. Required API
+            credentials must be configured in the backend environment.
+          </p>
         </div>
 
-        <button type="submit" class="save-btn">Save Configuration</button>
-        <p id="config-message" class="message"></p>
+        <div class="form-actions">
+          <button type="submit" class="save-btn" id="save-config-btn">
+            Save Configuration
+          </button>
+          <p id="config-message" class="message" role="status" aria-live="polite"></p>
+        </div>
+
       </form>
     </section>
+
   </main>
 
   <script src="ai-settings.js"></script>

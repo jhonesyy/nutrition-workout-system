@@ -31,7 +31,7 @@ class AIChatAssistant {
     
     let badge = '';
     if (role === 'assistant' && provider) {
-      const providerNames = { custom: 'Custom AI', groq: 'Groq', gemini: 'Gemini' };
+      const providerNames = { custom: 'Custom AI', groq: 'Groq', cloudflare: 'Cloudflare Workers AI' };
       const timeStr = responseTimeMs ? ` • ${responseTimeMs}ms` : '';
       badge = `<div class="ai-badge">${providerNames[provider] || provider}${timeStr}</div>`;
     }
@@ -52,7 +52,7 @@ class AIChatAssistant {
       bubble.className = `ai-message assistant comparison-bubble ${res.success ? '' : 'error'}`;
       
       if (res.success) {
-        const providerNames = { custom: 'Custom AI', groq: 'Groq', gemini: 'Gemini' };
+        const providerNames = { custom: 'Custom AI', groq: 'Groq', cloudflare: 'Cloudflare Workers AI' };
         const badge = `<div class="ai-badge">${providerNames[res.provider]} • ${res.responseTimeMs}ms</div>`;
         bubble.innerHTML = `${badge}<div class="ai-text">${res.response.replace(/\n/g, '<br>')}</div>`;
       } else {

@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -25,6 +25,7 @@
         <a href="loyalty.html" class="active">Loyalty & Rewards</a>
         <a href="analytics.html">Analytics</a>
         <a href="gym-settings.html">Gym Settings</a>
+        <a href="ai-settings.html">AI Settings</a>
         <a href="account.html">Account</a>
         <a href="index.html" class="logout" id="logoutBtn">Logout</a>
       </nav>
@@ -144,7 +145,7 @@
         const active = list.filter(r => r.is_active !== false);
 
         if (!active.length) {
-          select.innerHTML = '<option value="">No active rewards — add some in Gym Settings</option>';
+          select.innerHTML = '<option value="">No active rewards â€” add some in Gym Settings</option>';
         } else {
           select.innerHTML = '<option value="">Select a reward...</option>' +
             active.map(r => `<option value="${r.id}">${r.name} (${r.points_required} pts)</option>`).join('');
@@ -273,3 +274,4 @@
   </script>
 </body>
 </html>
+

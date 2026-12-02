@@ -6,6 +6,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>Progress | NutriFit</title>
     <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="https://unpkg.com/aos@2.3.4/dist/aos.css" />
 </head>
 
 <body>
@@ -76,9 +77,176 @@
     <script src="api.js"></script>
     <script src="nav.js"></script>
     <script>
-        bootShell('progress.html'); const $ = id => document.getElementById(id); const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-        (async () => { const jobs = await Promise.allSettled([apiGet('/workouts/logs?limit=100'), apiGet('/workouts/stats/weekly'), apiGet('/meals/summary'), apiGet('/loyalty/points'), apiGet('/users/profile')]); const val = i => jobs[i].status === 'fulfilled' ? (jobs[i].value?.data ?? jobs[i].value) : null; const logs = val(0)?.history || val(0)?.logs || []; $('workoutTotal').textContent = logs.length; $('minutesTotal').textContent = logs.reduce((n, x) => n + Number(x.duration_minutes || x.duration || 0), 0); $('pointsTotal').textContent = val(3)?.total_points ?? val(3)?.points ?? '—'; const w = val(4)?.profile || val(4) || {}; $('weight').textContent = w.weight_kg ? `${w.weight_kg} kg` : '—'; $('height').textContent = w.height_cm ? `${w.height_cm} cm` : '—'; $('goal').textContent = w.goal_type || '—'; const n = val(2) || {}; const d = n.consumed || n.summary || n; const kcal = d.calories ?? d.total_calories ?? 0; const protein = d.protein_g ?? d.protein ?? 0; $('nutritionBox').innerHTML = jobs[2].status === 'fulfilled' ? `<div class="stat-value">${Math.round(kcal)} kcal</div><div class="small">Protein ${Math.round(protein)} g · Carbs ${Math.round(d.carbs_g || 0)} g · Fat ${Math.round(d.fat_g || 0)} g</div>` : 'Nutrition summary unavailable.'; const week = val(1) || {}; $('weeklyBox').innerHTML = jobs[1].status === 'fulfilled' ? `<div class="stat-value">${week.workoutsThisWeek ?? week.total_workouts ?? week.workouts_completed ?? week.count ?? '—'}</div><div class="small">Workout statistics returned by your account</div>` : 'Weekly statistics unavailable.'; })().catch(console.error);
+      bootShell('progress.html');
+
+      const $ = id => document.getElementById(id);
+
+      const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+      }[c]));
+
+      function animateProgressValue(element, value, suffix = '', decimals = 0) {
+        if (!element) return;
+
+        const number = Number(value);
+
+        if (!Number.isFinite(number)) {
+          element.textContent = '—';
+          return;
+        }
+
+        const format = n =>
+          Number(n).toLocaleString(undefined, {
+            minimumFractionDigits: decimals,
+            maximumFractionDigits: decimals
+          }) + suffix;
+
+        const reducedMotion = window.matchMedia &&
+          window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        if (reducedMotion || !window.gsap) {
+          element.textContent = format(number);
+          return;
+        }
+
+        if (element._nutrifitCounterTween) {
+          element._nutrifitCounterTween.kill();
+        }
+
+        element.textContent = format(0);
+
+        const counter = { value: 0 };
+
+        element._nutrifitCounterTween = window.gsap.to(counter, {
+          value: number,
+          duration: 1.4,
+          delay: 1.2,
+          ease: 'power2.out',
+          onUpdate: () => {
+            element.textContent = format(counter.value);
+          },
+          onComplete: () => {
+            element.textContent = format(number);
+          }
+        });
+      }
+
+      function animateById(id, value, suffix = '', decimals = 0) {
+        animateProgressValue($(id), value, suffix, decimals);
+      }
+
+      (async () => {
+        const jobs = await Promise.allSettled([
+          apiGet('/workouts/logs?limit=100'),
+          apiGet('/workouts/stats/weekly'),
+          apiGet('/meals/summary'),
+          apiGet('/loyalty/points'),
+          apiGet('/users/profile')
+        ]);
+
+        const val = i => jobs[i].status === 'fulfilled'
+          ? (jobs[i].value?.data ?? jobs[i].value)
+          : null;
+
+        // Workout history
+        const logs = val(0)?.history || val(0)?.logs || [];
+
+        animateById('workoutTotal', logs.length);
+
+        const totalMinutes = logs.reduce((total, item) =>
+          total + Number(item.duration_minutes || item.duration || 0), 0
+        );
+
+        animateById('minutesTotal', totalMinutes);
+
+        // Loyalty points
+        const points = val(3)?.total_points ?? val(3)?.points;
+
+        if (points !== undefined && points !== null) {
+          animateById('pointsTotal', points);
+        } else {
+          $('pointsTotal').textContent = '—';
+        }
+
+        // Profile measurements
+        const profile = val(4)?.profile || val(4) || {};
+
+        if (profile.weight_kg) {
+          animateById('weight', profile.weight_kg, ' kg', 1);
+        }
+
+        if (profile.height_cm) {
+          animateById('height', profile.height_cm, ' cm');
+        }
+
+        $('goal').textContent = profile.goal_type || '—';
+
+        // Nutrition summary
+        const nutrition = val(2) || {};
+        const consumed = nutrition.consumed || nutrition.summary || nutrition;
+
+        const calories = Number(
+          consumed.calories ?? consumed.total_calories ?? 0
+        );
+
+        const protein = Number(
+          consumed.protein_g ?? consumed.protein ?? 0
+        );
+
+        const carbs = Number(consumed.carbs_g ?? 0);
+        const fat = Number(consumed.fat_g ?? 0);
+
+        if (jobs[2].status === 'fulfilled') {
+          $('nutritionBox').innerHTML = `
+            <div class="stat-value" id="progressCalories">0 kcal</div>
+            <div class="small">
+              Protein <span id="progressProtein">0</span> g
+              · Carbs <span id="progressCarbs">0</span> g
+              · Fat <span id="progressFat">0</span> g
+            </div>
+          `;
+
+          animateById('progressCalories', Math.round(calories), ' kcal');
+          animateById('progressProtein', Math.round(protein));
+          animateById('progressCarbs', Math.round(carbs));
+          animateById('progressFat', Math.round(fat));
+        } else {
+          $('nutritionBox').textContent = 'Nutrition summary unavailable.';
+        }
+
+        // Weekly training
+        const week = val(1) || {};
+
+        const weeklyCount =
+          week.workoutsThisWeek ??
+          week.total_workouts ??
+          week.workouts_completed ??
+          week.count;
+
+        if (jobs[1].status === 'fulfilled') {
+          $('weeklyBox').innerHTML = `
+            <div class="stat-value" id="progressWeekly">0</div>
+            <div class="small">Workout statistics returned by your account</div>
+          `;
+
+          if (weeklyCount !== undefined && weeklyCount !== null) {
+            animateById('progressWeekly', weeklyCount);
+          } else {
+            $('progressWeekly').textContent = '—';
+          }
+        } else {
+          $('weeklyBox').textContent = 'Weekly statistics unavailable.';
+        }
+      })().catch(console.error);
     </script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://unpkg.com/@lottiefiles/lottie-player@latest/dist/lottie-player.js"></script>
+  <script src="https://unpkg.com/aos@2.3.4/dist/aos.js"></script>
+  <script src="animations.js"></script>
 </body>
 
 </html>

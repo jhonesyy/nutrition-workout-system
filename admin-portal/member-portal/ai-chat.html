@@ -6,6 +6,7 @@
   <title>AI Assistant | NutriFit Member</title>
   <link rel="stylesheet" href="style.css" />
   <link rel="stylesheet" href="ai-chat.css" />
+  <link rel="stylesheet" href="https://unpkg.com/aos@2.3.4/dist/aos.css" />
 </head>
 <body>
   <div class="app" id="app">
@@ -26,7 +27,12 @@
             <div class="ai-message assistant">Hello! Ask me about nutrition, workouts, macros, or fitness goals. I use your profile for personalized answers.</div>
           </div>
 
-          <div class="ai-typing-indicator" style="display:none">AI is thinking...</div>
+          <div class="ai-typing-indicator" style="display:none" role="status" aria-live="polite">
+  <span class="ai-thinking-label">NutriFit AI is thinking</span>
+  <span class="ai-thinking-dots" aria-hidden="true">
+  <span></span><span></span><span></span>
+</span>
+</div>
           <div class="ai-error-message" style="display:none"></div>
 
           <div class="ai-chat-controls">
@@ -34,7 +40,7 @@
               <option value="auto">Auto (best available)</option>
               <option value="custom">Custom AI (Local)</option>
               <option value="groq">Groq (Ultra-Fast)</option>
-              <option value="gemini">Gemini (Advanced)</option>
+              <option value="cloudflare">Cloudflare Workers AI (Free)</option>
               <option value="compare">Compare All 3 AIs</option>
             </select>
           </div>
@@ -50,7 +56,9 @@
 
   <script src="api.js"></script>
   <script src="nav.js"></script>
-  <script src="ai-chat.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://unpkg.com/@lottiefiles/lottie-player@latest/dist/lottie-player.js"></script>
+<script src="ai-chat.js"></script>
   <script>
     document.addEventListener('DOMContentLoaded', () => {
       bootShell('ai-chat.html');
@@ -58,5 +66,9 @@
       if (clearBtn) clearBtn.onclick = () => location.reload();
     });
   </script>
+  <script src="https://unpkg.com/aos@2.3.4/dist/aos.js"></script>
+  <script src="animations.js"></script>
 </body>
 </html>
+
+

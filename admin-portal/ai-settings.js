@@ -1,9 +1,26 @@
 document.addEventListener('DOMContentLoaded', () => {
-  // Adjust this URL to match your backend in production
-    const BACKEND_URL = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
-    ? 'http://localhost:5000'
-    : 'https://nutrition-workout-system.onrender.com';
-  const token = localStorage.getItem('token') || sessionStorage.getItem('token');
+  const BACKEND_URL =
+    window.location.hostname === 'localhost' ||
+    window.location.hostname === '127.0.0.1'
+      ? 'http://localhost:5000'
+      : 'https://nutrition-workout-system.onrender.com';
+
+  const VALID_PROVIDERS = ['custom', 'groq', 'cloudflare'];
+
+  const providerNames = {
+    custom: 'Custom Trained AI',
+    groq: 'Groq',
+    cloudflare: 'Cloudflare Workers AI'
+  };
+
+  const token =
+    localStorage.getItem('token') ||
+    sessionStorage.getItem('token');
+
+  const metricsGrid = document.getElementById('metrics-grid');
+  const configForm = document.getElementById('ai-config-form');
+  const messageElement = document.getElementById('config-message');
+  const saveButton = document.getElementById('save-config-btn');
 
   if (!token) {
     alert('Please log in as an admin to access this page.');
@@ -11,90 +28,217 @@ document.addEventListener('DOMContentLoaded', () => {
     return;
   }
 
-  const headers = { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' };
+  const headers = {
+    Authorization: `Bearer ${token}`,
+    'Content-Type': 'application/json'
+  };
 
-  // 1. Fetch and Render Metrics
-  async function loadMetrics() {
-    try {
-      const res = await fetch(`${BACKEND_URL}/api/ai/admin/metrics`, { headers });
-      const data = await res.json();
-      if (data.success) {
-        renderMetrics(data.data);
-      } else {
-        document.getElementById('metrics-grid').innerHTML = `<p style="color:red;">Failed to load metrics: ${data.message}</p>`;
-      }
-    } catch (err) {
-      console.error('Error fetching metrics:', err);
-      document.getElementById('metrics-grid').innerHTML = `<p style="color:red;">Error connecting to backend.</p>`;
-    }
+  function showMetricsMessage(message, className = 'loading-state') {
+    metricsGrid.replaceChildren();
+
+    const element = document.createElement('p');
+    element.className = className;
+    element.textContent = message;
+
+    metricsGrid.appendChild(element);
+  }
+
+  function createMetricElement(className, text) {
+    const element = document.createElement('div');
+    element.className = className;
+    element.textContent = text;
+    return element;
   }
 
   function renderMetrics(metrics) {
-    const grid = document.getElementById('metrics-grid');
-    grid.innerHTML = '';
-    
-    const providerNames = { custom: 'Custom Trained AI', groq: 'Groq', gemini: 'Google Gemini' };
-    
-    metrics.forEach(m => {
-      const card = document.createElement('div');
-      card.className = 'metric-card';
-      card.innerHTML = `
-        <h3>${providerNames[m.provider] || m.provider}</h3>
-        <div class="metric-stat">${m.request_count}</div>
-        <div class="metric-label">Total Requests</div>
-        <div style="margin-top:15px; display:flex; justify-content:space-around;">
-          <div>
-            <div style="font-size:18px; font-weight:bold; color:${m.error_count > 0 ? '#dc3545' : '#28a745'}">${m.error_rate}</div>
-            <div class="metric-label">Error Rate</div>
-          </div>
-          <div>
-            <div style="font-size:18px; font-weight:bold; color:#007bff">${m.avg_response_time_ms}ms</div>
-            <div class="metric-label">Avg Speed</div>
-          </div>
-        </div>
-      `;
-      grid.appendChild(card);
-    });
-  }
+    metricsGrid.replaceChildren();
 
-  // 2. Handle Configuration Save
-  document.getElementById('ai-config-form').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const msgEl = document.getElementById('config-message');
-    msgEl.className = 'message';
-    msgEl.textContent = 'Saving...';
-    msgEl.style.display = 'block';
-
-    const defaultProvider = document.getElementById('default-provider').value;
-    const enabledCheckboxes = document.querySelectorAll('input[name="enabled_providers"]:checked');
-    const enabledProviders = Array.from(enabledCheckboxes).map(cb => cb.value);
-
-    if (enabledProviders.length === 0) {
-      msgEl.textContent = 'You must enable at least one provider.';
-      msgEl.classList.add('error');
+    if (!Array.isArray(metrics)) {
+      showMetricsMessage(
+        'Invalid metrics response from the server.',
+        'error-state'
+      );
       return;
     }
 
-    try {
-      const res = await fetch(`${BACKEND_URL}/api/ai/admin/config`, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({ default_provider: defaultProvider, enabled_providers: enabledProviders })
-      });
-      const data = await res.json();
-      
-      if (data.success) {
-        msgEl.textContent = 'Configuration saved successfully!';
-        msgEl.classList.add('success');
-      } else {
-        throw new Error(data.message);
+    // Hide historical providers that are no longer supported.
+    const supportedMetrics = metrics.filter(metric =>
+      VALID_PROVIDERS.includes(
+        String(metric.provider || '').toLowerCase()
+      )
+    );
+
+    if (supportedMetrics.length === 0) {
+      showMetricsMessage(
+        'No usage metrics available for the supported providers.',
+        'empty-state'
+      );
+      return;
+    }
+
+    supportedMetrics.forEach(metric => {
+      const provider = String(metric.provider).toLowerCase();
+
+      const card = document.createElement('article');
+      card.className = 'metric-card';
+
+      const heading = document.createElement('h3');
+      heading.textContent = providerNames[provider];
+
+      const main = document.createElement('div');
+      main.className = 'metric-main';
+
+      const requestCount = Number(metric.request_count) || 0;
+
+      main.appendChild(
+        createMetricElement('metric-stat', requestCount.toLocaleString())
+      );
+
+      main.appendChild(
+        createMetricElement('metric-label', 'Total Requests')
+      );
+
+      const details = document.createElement('div');
+      details.className = 'metric-details';
+
+      const errorColumn = document.createElement('div');
+
+      const errorRate = createMetricElement(
+        'metric-detail-value',
+        `${metric.error_rate ?? 0}%`
+      );
+
+      if (Number(metric.error_count) > 0) {
+        errorRate.classList.add('error-value');
       }
-    } catch (err) {
-      msgEl.textContent = `Error: ${err.message}`;
-      msgEl.classList.add('error');
+
+      errorColumn.appendChild(errorRate);
+      errorColumn.appendChild(
+        createMetricElement('metric-detail-label', 'Error Rate')
+      );
+
+      const speedColumn = document.createElement('div');
+
+      speedColumn.appendChild(
+        createMetricElement(
+          'metric-detail-value',
+          `${Number(metric.avg_response_time_ms || 0).toLocaleString()} ms`
+        )
+      );
+
+      speedColumn.appendChild(
+        createMetricElement('metric-detail-label', 'Average Response')
+      );
+
+      details.appendChild(errorColumn);
+      details.appendChild(speedColumn);
+
+      card.appendChild(heading);
+      card.appendChild(main);
+      card.appendChild(details);
+
+      metricsGrid.appendChild(card);
+    });
+  }
+
+  async function loadMetrics() {
+    showMetricsMessage('Loading provider metrics...');
+
+    try {
+      const response = await fetch(
+        `${BACKEND_URL}/api/ai/admin/metrics`,
+        { headers }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        throw new Error(data.message || 'Failed to load provider metrics.');
+      }
+
+      renderMetrics(data.data);
+    } catch (error) {
+      console.error('Error fetching AI metrics:', error);
+
+      showMetricsMessage(
+        error.message || 'Unable to connect to the backend.',
+        'error-state'
+      );
+    }
+  }
+
+  configForm.addEventListener('submit', async event => {
+    event.preventDefault();
+
+    messageElement.className = 'message';
+    messageElement.textContent = 'Saving configuration...';
+    messageElement.style.display = 'block';
+
+    const defaultProvider =
+      document.getElementById('default-provider').value;
+
+    const enabledProviders = Array.from(
+      document.querySelectorAll(
+        'input[name="enabled_providers"]:checked'
+      )
+    ).map(checkbox => checkbox.value);
+
+    if (!VALID_PROVIDERS.includes(defaultProvider)) {
+      messageElement.textContent = 'Invalid default provider.';
+      messageElement.classList.add('error');
+      return;
+    }
+
+    if (enabledProviders.length === 0) {
+      messageElement.textContent =
+        'Enable at least one AI provider.';
+      messageElement.classList.add('error');
+      return;
+    }
+
+    if (!enabledProviders.includes(defaultProvider)) {
+      messageElement.textContent =
+        'Your default provider must also be enabled.';
+      messageElement.classList.add('error');
+      return;
+    }
+
+    saveButton.disabled = true;
+    saveButton.textContent = 'Saving...';
+
+    try {
+      const response = await fetch(
+        `${BACKEND_URL}/api/ai/admin/config`,
+        {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({
+            default_provider: defaultProvider,
+            enabled_providers: enabledProviders
+          })
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        throw new Error(data.message || 'Failed to save configuration.');
+      }
+
+      messageElement.textContent =
+        'Configuration saved successfully!';
+
+      messageElement.classList.add('success');
+    } catch (error) {
+      console.error('Error saving AI configuration:', error);
+
+      messageElement.textContent = `Error: ${error.message}`;
+      messageElement.classList.add('error');
+    } finally {
+      saveButton.disabled = false;
+      saveButton.textContent = 'Save Configuration';
     }
   });
 
-  // Initial Load
   loadMetrics();
 });

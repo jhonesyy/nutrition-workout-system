@@ -7,6 +7,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>Workouts | NutriFit</title>
     <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="https://unpkg.com/aos@2.3.4/dist/aos.css" />
 </head>
 
 <body>
@@ -216,7 +217,7 @@
                 const now = Date.now();
                 const sevenDays = 7 * 86400000;
 
-                $('weekCount').textContent = history.filter(x => {
+                const weeklySessions = history.filter(x => {
                     const date = new Date(
                         x.created_at || x.log_date || x.date
                     );
@@ -227,6 +228,16 @@
                         difference >= 0 &&
                         difference < sevenDays;
                 }).length;
+
+                if (window.NutriFitAnimations &&
+                    typeof window.NutriFitAnimations.animateCounter === 'function') {
+                    window.NutriFitAnimations.animateCounter(
+                        $('weekCount'),
+                        weeklySessions
+                    );
+                } else {
+                    $('weekCount').textContent = weeklySessions;
+                }
 
                 $('workoutGreeting').textContent =
                     `Let's work toward ${p.goal_type || 'your next goal'}.`;
@@ -566,7 +577,13 @@
 
     </script>
 
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://unpkg.com/@lottiefiles/lottie-player@latest/dist/lottie-player.js"></script>
+  <script src="https://unpkg.com/aos@2.3.4/dist/aos.js"></script>
+  <script src="animations.js"></script>
 </body>
 </html>
+
+
 
 

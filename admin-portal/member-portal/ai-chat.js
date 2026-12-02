@@ -1,4 +1,4 @@
-/**
+﻿/**
  * NutriFit AI Chat
  * Coach Mode and restricted System Mode.
  */
@@ -86,11 +86,11 @@ class AIChatAssistant {
       const providerNames = {
         custom: 'Custom AI',
         groq: 'Groq',
-        gemini: 'Gemini',
+        cloudflare: 'Cloudflare Workers AI',
         auto: 'Auto'
       };
 
-      const timeStr = responseTimeMs ? ` • ${responseTimeMs}ms` : '';
+      const timeStr = responseTimeMs ? ` â€¢ ${responseTimeMs}ms` : '';
 
       badge = `<div class="ai-badge">${providerNames[provider] || this.escapeHtml(provider)}${timeStr}</div>`;
     }
@@ -144,11 +144,11 @@ class AIChatAssistant {
         const providerNames = {
           custom: 'Custom AI',
           groq: 'Groq',
-          gemini: 'Gemini'
+          cloudflare: 'Cloudflare Workers AI'
         };
 
         const badge =
-          `<div class="ai-badge">${providerNames[res.provider] || this.escapeHtml(res.provider || '')} • ${res.responseTimeMs || '—'}ms</div>`;
+          `<div class="ai-badge">${providerNames[res.provider] || this.escapeHtml(res.provider || '')} â€¢ ${res.responseTimeMs || 'â€”'}ms</div>`;
 
         bubble.innerHTML =
           `${badge}<div class="ai-text">${this.escapeHtml(res.response || '').replace(/\n/g, '<br>')}</div>`;
@@ -178,8 +178,36 @@ class AIChatAssistant {
     }
 
     if (this.typingIndicator) {
-      this.typingIndicator.style.display =
-        isLoading ? 'block' : 'none';
+      if (window.gsap) {
+        if (isLoading) {
+          this.typingIndicator.style.display = 'flex';
+
+          window.gsap.killTweensOf(this.typingIndicator);
+          window.gsap.fromTo(
+            this.typingIndicator,
+            { opacity: 0, y: 8 },
+            {
+              opacity: 1,
+              y: 0,
+              duration: 0.25,
+              ease: 'power2.out'
+            }
+          );
+        } else {
+          window.gsap.killTweensOf(this.typingIndicator);
+          window.gsap.to(this.typingIndicator, {
+            opacity: 0,
+            y: -4,
+            duration: 0.18,
+            onComplete: () => {
+              this.typingIndicator.style.display = 'none';
+            }
+          });
+        }
+      } else {
+        this.typingIndicator.style.display =
+          isLoading ? 'flex' : 'none';
+      }
     }
 
     if (this.errorMsg) {
@@ -248,7 +276,7 @@ class AIChatAssistant {
       const apiResult = await apiPost('/ai/system-mode/activate', {});
       const result = apiResult.data || apiResult;
 
-      if (!result.success && apiResult.success !== true) {
+      if (!result || result.mode !== 'system') {
         throw new Error(apiResult.message || 'System Mode activation failed.');
       }
 
@@ -412,4 +440,20 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   window.aiChat = new AIChatAssistant('ai-chat-widget');
+
+  const chatWidget = document.getElementById('ai-chat-widget');
+
+  if (chatWidget && window.gsap) {
+    window.gsap.fromTo(
+      chatWidget,
+      { opacity: 0, y: 14 },
+      {
+        opacity: 1,
+        y: 0,
+        duration: 0.55,
+        ease: 'power2.out'
+      }
+    );
+  }
 });
+
