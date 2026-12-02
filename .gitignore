@@ -16,3 +16,18 @@ Thumbs.db
 
 # IDE
 .vscode/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Python virtual environments
+venv/
+.venv/
+
+# AI training logs
+ai-training-platform/logs/
+
+# Database backups
+database-backups/
