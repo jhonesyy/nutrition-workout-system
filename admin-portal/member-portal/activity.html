@@ -209,7 +209,7 @@
       lastAIWorkout = null;
       try {
         const res = await apiPost('/ai/workout-plan', {});
-        const plan = res || {};
+        const plan = res.data || res || {};
         lastAIWorkout = plan;
 
         // Prefer the canonical backend shape: plan.workouts[{ day, exercises[] }]
