@@ -16,11 +16,23 @@ const genAI = process.env.GEMINI_API_KEY
   ? new GoogleGenerativeAI(process.env.GEMINI_API_KEY)
   : null;
 
-const PYTHON_AI_API_URL = (
+const normalizePythonAIUrl = (url) =>
+  String(url || '')
+    .trim()
+    .replace(/\/+$/, '')
+    .replace(/^http:\/\/localhost(?=[:/]|$)/i, 'http://127.0.0.1');
+
+const PYTHON_AI_ENDPOINTS = [
   process.env.PYTHON_AI_API_URL ||
-  process.env.CUSTOM_AI_URL ||
-  'http://127.0.0.1:8000'
-).replace('localhost', '127.0.0.1');
+    process.env.CUSTOM_AI_URL ||
+    'http://127.0.0.1:8000',
+
+  process.env.PYTHON_AI_BACKUP_URL
+]
+  .map(normalizePythonAIUrl)
+  .filter((url, index, urls) =>
+    url && urls.indexOf(url) === index
+  );
 
 const GROQ_MODEL =
   process.env.GROQ_MODEL || 'llama-3.3-70b-versatile';
