@@ -469,7 +469,9 @@ document.getElementById('foodEditForm').addEventListener('submit', async (e) => 
     msg.style.color = '#2e7d32';
     msg.textContent = 'Food updated successfully!';
 
+    const savedScrollPosition = window.scrollY;
     await loadFoods(document.getElementById('searchInput').value.trim());
+    window.scrollTo(0, savedScrollPosition);
 
     setTimeout(closeFoodModal, 700);
 
@@ -534,7 +536,6 @@ document.addEventListener('keydown', (e) => {
   </script>
 </body>
 </html>
-
 
 
 
