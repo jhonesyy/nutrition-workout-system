@@ -5,6 +5,81 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Nutrition | NutriFit Admin</title>
   <link rel="stylesheet" href="style.css" />
+
+<style>
+  .food-modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    background: rgba(0,0,0,.65);
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  .food-modal.active {
+    display: flex;
+  }
+
+  .food-modal-content {
+    background: #fff;
+    width: 100%;
+    max-width: 750px;
+    max-height: 90vh;
+    overflow-y: auto;
+    border-radius: 12px;
+    padding: 25px;
+    box-shadow: 0 15px 50px rgba(0,0,0,.3);
+    position: relative;
+  }
+
+  .food-modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 22px;
+    border-bottom: 1px solid #eee;
+    padding-bottom: 15px;
+  }
+
+  .food-modal-header h2 {
+    margin: 0;
+  }
+
+  .food-modal-close {
+    border: none;
+    background: none;
+    font-size: 28px;
+    cursor: pointer;
+    color: #666;
+  }
+
+  .food-modal-content .form-row {
+    margin-bottom: 15px;
+  }
+
+  .food-modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 20px;
+  }
+
+  @media (max-width: 600px) {
+    .food-modal-content {
+      padding: 18px;
+    }
+
+    .food-modal-content .form-row {
+      flex-direction: column;
+    }
+
+    .food-modal-actions button {
+      flex: 1;
+    }
+  }
+</style>
 </head>
 <body>
   <div class="admin-layout">
@@ -94,6 +169,55 @@
     </main>
   </div>
 
+
+<!-- EDIT FOOD MODAL -->
+<div class="food-modal" id="foodEditModal">
+  <div class="food-modal-content">
+
+    <div class="food-modal-header">
+      <h2>Edit Food</h2>
+      <button type="button" class="food-modal-close" id="closeFoodModal">&times;</button>
+    </div>
+
+    <form id="foodEditForm">
+      <input type="hidden" id="edit_foodId">
+
+      <div class="form-row">
+        <input type="text" id="edit_name" placeholder="Food name" required>
+        <input type="text" id="edit_brand" placeholder="Brand">
+        <input type="text" id="edit_serving_size" placeholder="Serving size (e.g. 100g)">
+      </div>
+
+      <div class="form-row">
+        <input type="number" id="edit_calories" placeholder="Calories" step="0.1" min="0" required>
+        <input type="number" id="edit_protein_g" placeholder="Protein (g)" step="0.1" min="0" required>
+        <input type="number" id="edit_carbs_g" placeholder="Carbs (g)" step="0.1" min="0" required>
+        <input type="number" id="edit_fat_g" placeholder="Fat (g)" step="0.1" min="0" required>
+      </div>
+
+      <div class="form-row">
+        <input type="number" id="edit_fiber_g" placeholder="Fiber (g)" step="0.1" min="0">
+        <input type="text" id="edit_allergen_tags"
+          placeholder="Allergens (comma-separated; enter None if none identified)">
+      </div>
+
+      <div class="form-row">
+        <label style="display:flex;align-items:center;gap:8px;">
+          <input type="checkbox" id="edit_allergen_reviewed" style="width:auto;">
+          Ingredients and allergen information reviewed
+        </label>
+      </div>
+
+      <p id="editFormMsg" style="font-size:13px;margin-top:10px;"></p>
+
+      <div class="food-modal-actions">
+        <button type="button" class="btn" id="cancelFoodModal">Cancel</button>
+        <button type="submit" class="btn btn-dark" id="updateFoodBtn">Update Food</button>
+      </div>
+    </form>
+
+  </div>
+</div>
   <script>
     // SMART API SWITCHING
     const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
@@ -254,29 +378,131 @@
 
     // ---- Edit ----
     window.editFood = function (food) {
-      document.getElementById('foodId').value = food.id;
-      document.getElementById('name').value = food.name || '';
-      document.getElementById('brand').value = food.brand || '';
-      document.getElementById('serving_size').value = food.serving_size || '';
-      document.getElementById('calories').value = food.calories ?? '';
-      document.getElementById('protein_g').value = food.protein_g ?? '';
-      document.getElementById('carbs_g').value = food.carbs_g ?? '';
-      document.getElementById('fat_g').value = food.fat_g ?? '';
-      document.getElementById('fiber_g').value = food.fiber_g ?? '';
-      document.getElementById('allergen_tags').value =
-        (food.allergen_tags || [])
-          .filter(tag => String(tag).toLowerCase() !== 'allergen_reviewed')
-          .join(', ');
+  document.getElementById('edit_foodId').value = food.id;
+  document.getElementById('edit_name').value = food.name || '';
+  document.getElementById('edit_brand').value = food.brand || '';
+  document.getElementById('edit_serving_size').value = food.serving_size || '';
 
-      document.getElementById('allergen_reviewed').checked = (food.allergen_tags || []).some(tag => String(tag).toLowerCase() === 'allergen_reviewed');
+  document.getElementById('edit_calories').value = food.calories ?? '';
+  document.getElementById('edit_protein_g').value = food.protein_g ?? '';
+  document.getElementById('edit_carbs_g').value = food.carbs_g ?? '';
+  document.getElementById('edit_fat_g').value = food.fat_g ?? '';
+  document.getElementById('edit_fiber_g').value = food.fiber_g ?? '';
 
-      document.getElementById('formTitle').textContent = 'Edit Food';
-      document.getElementById('submitBtn').textContent = 'Update Food';
-      document.getElementById('cancelEditBtn').style.display = 'inline-block';
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    };
+  document.getElementById('edit_allergen_tags').value =
+    (food.allergen_tags || [])
+      .filter(tag => String(tag).toLowerCase() !== 'allergen_reviewed')
+      .join(', ');
+
+  document.getElementById('edit_allergen_reviewed').checked =
+    (food.allergen_tags || []).some(
+      tag => String(tag).toLowerCase() === 'allergen_reviewed'
+    );
+
+  document.getElementById('editFormMsg').textContent = '';
+  document.getElementById('foodEditModal').classList.add('active');
+  document.body.style.overflow = 'hidden';
+};
 
     document.getElementById('cancelEditBtn').addEventListener('click', resetForm);
+
+// ---- UPDATE FOOD FROM MODAL ----
+document.getElementById('foodEditForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+
+  const id = document.getElementById('edit_foodId').value;
+  const msg = document.getElementById('editFormMsg');
+  const updateBtn = document.getElementById('updateFoodBtn');
+
+  const payload = {
+    name: document.getElementById('edit_name').value.trim(),
+    brand: document.getElementById('edit_brand').value.trim() || null,
+    serving_size: document.getElementById('edit_serving_size').value.trim() || null,
+    calories: Number(document.getElementById('edit_calories').value),
+    protein_g: Number(document.getElementById('edit_protein_g').value),
+    carbs_g: Number(document.getElementById('edit_carbs_g').value),
+    fat_g: Number(document.getElementById('edit_fat_g').value),
+    fiber_g: Number(document.getElementById('edit_fiber_g').value) || 0,
+    allergen_tags: document.getElementById('edit_allergen_tags').value
+      .split(',')
+      .map(s => s.trim())
+      .filter(Boolean)
+      .filter(tag => tag.toLowerCase() !== 'allergen_reviewed')
+  };
+
+  if (document.getElementById('edit_allergen_reviewed').checked) {
+    if (payload.allergen_tags.length === 0) {
+      msg.style.color = '#c62828';
+      msg.textContent = 'Enter known allergens, or enter None if no relevant allergens were identified.';
+      return;
+    }
+
+    if (
+      payload.allergen_tags.some(tag => tag.toLowerCase() === 'none') &&
+      payload.allergen_tags.length > 1
+    ) {
+      msg.style.color = '#c62828';
+      msg.textContent = 'None cannot be combined with other allergen classifications.';
+      return;
+    }
+
+    if (!confirm(
+      'Confirm that you reviewed the food ingredients and allergen information, including relevant cross-contact information.'
+    )) return;
+
+    payload.allergen_tags.push('allergen_reviewed');
+  }
+
+  try {
+    updateBtn.disabled = true;
+    updateBtn.textContent = 'Updating...';
+
+    const res = await fetch(`${API_BASE}/foods/${id}`, {
+      method: 'PUT',
+      headers: authHeaders(),
+      body: JSON.stringify(payload)
+    });
+
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'Failed to update food');
+
+    msg.style.color = '#2e7d32';
+    msg.textContent = 'Food updated successfully!';
+
+    await loadFoods(document.getElementById('searchInput').value.trim());
+
+    setTimeout(closeFoodModal, 700);
+
+  } catch (err) {
+    msg.style.color = '#c62828';
+    msg.textContent = err.message;
+  } finally {
+    updateBtn.disabled = false;
+    updateBtn.textContent = 'Update Food';
+  }
+});
+
+// ---- CLOSE FOOD MODAL ----
+function closeFoodModal() {
+  document.getElementById('foodEditModal').classList.remove('active');
+  document.getElementById('foodEditForm').reset();
+  document.body.style.overflow = '';
+}
+
+document.getElementById('closeFoodModal').addEventListener('click', closeFoodModal);
+document.getElementById('cancelFoodModal').addEventListener('click', closeFoodModal);
+
+document.getElementById('foodEditModal').addEventListener('click', (e) => {
+  if (e.target.id === 'foodEditModal') closeFoodModal();
+});
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' &&
+      document.getElementById('foodEditModal').classList.contains('active')) {
+    closeFoodModal();
+  }
+});
+
 
     // ---- Delete ----
     window.deleteFood = async function (id) {
