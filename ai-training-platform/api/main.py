@@ -32,8 +32,8 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 DEFAULT_MODEL_PATH = (
     BASE_DIR
     / "models"
-    / "nutrition-demo-v3"
-    / "checkpoint-4450"
+    / "nutrition-model"
+    / "final"
 )
 
 MODEL_PATH = Path(
@@ -147,7 +147,7 @@ async def root():
     return {
         "service": "Nutrition & Workout AI",
         "status": "online",
-        "model": "nutrition-demo-v3-checkpoint-4450",
+        "model": "nutrition-model-final",
     }
 
 
@@ -160,7 +160,7 @@ async def health_check():
         "device": str(device) if device is not None else "unknown",
         "model_loaded": loaded,
         "model_path": str(MODEL_PATH),
-        "model_name": "nutrition-demo-v3-checkpoint-4450",
+        "model_name": "nutrition-model-final",
     }
 
 
@@ -379,7 +379,7 @@ async def _generate_response(
         return ChatResponse(
             success=True,
             response=response,
-            model_name="nutrition-demo-v3-checkpoint-4450",
+            model_name="nutrition-model-final",
         )
 
     except HTTPException:
