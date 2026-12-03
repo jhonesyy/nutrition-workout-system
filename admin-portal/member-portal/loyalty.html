@@ -14,7 +14,7 @@
 
     .earn-grid {
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
       gap: 14px;
       margin-top: 16px;
     }
@@ -151,26 +151,12 @@
       <section class="card">
         <h2>How to Earn Points</h2>
         <p class="muted earn-intro">
-          Earn NutriFit points by reaching your daily step goal
-          and completing your weekly workout challenges.
-          Complete activities to automatically receive points.
+          Earn NutriFit points by completing weekly workout challenges.
+          Gym staff review and verify each completed challenge before
+          points are added to your balance.
         </p>
 
         <div class="earn-grid">
-          <div class="earn-item">
-            <h3>Daily Step Goal</h3>
-            <div class="earn-points">+20 points</div>
-            <p><strong>Target: 8,000 steps in one day</strong></p>
-            <p class="muted">
-              Record or sync your daily steps through the Health
-              page. Once you reach 8,000 steps, you can earn
-              20 points.
-            </p>
-            <p class="muted">
-              The daily step reward can only be awarded once per day.
-            </p>
-          </div>
-
           <div class="earn-item">
             <h3>Weekly Workout Challenges</h3>
             <p>
@@ -196,8 +182,12 @@
             </div>
 
             <p class="muted">
-              Each completed challenge awards its points once.
+              Each verified challenge awards its points once.
             </p>
+
+            <a class="btn" href="weekly-challenges.html" style="margin-top:10px">
+              Open Weekly Challenges
+            </a>
           </div>
         </div>
 
@@ -208,7 +198,8 @@
             <li>Check the required workout days for each challenge.</li>
             <li>Complete and save your workouts in NutriFit.</li>
             <li>Your challenge progress updates from your workout logs.</li>
-            <li>Reach the required number of workout days to receive the points.</li>
+            <li>Reach the target and show your logs to gym staff for verification.</li>
+            <li>Staff verify the challenge, then points are credited to your balance.</li>
           </ol>
         </div>
 

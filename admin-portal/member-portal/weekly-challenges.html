@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Weekly Challenges | NutriFit</title>
+  <link rel="stylesheet" href="style.css" />
+
+  <style>
+    .challenge-summary {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 16px;
+      align-items: flex-start;
+    }
+
+    .challenge-summary h2 {
+      margin-bottom: 6px;
+    }
+
+    .challenge-week {
+      color: var(--accent);
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+
+    .challenge-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .challenge-card {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+      padding: 20px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--card);
+      box-shadow: var(--shadow);
+    }
+
+    .challenge-card.easy {
+      border-top: 4px solid var(--ok);
+    }
+
+    .challenge-card.medium {
+      border-top: 4px solid var(--warn);
+    }
+
+    .challenge-card.hard {
+      border-top: 4px solid var(--danger);
+    }
+
+    .challenge-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .difficulty-label {
+      font-size: 0.75rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .challenge-points {
+      color: var(--accent);
+      font-size: 1.15rem;
+      font-weight: 850;
+      white-space: nowrap;
+    }
+
+    .challenge-card h3 {
+      margin: 0;
+      font-size: 1.12rem;
+    }
+
+    .challenge-card p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      color: var(--muted);
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 9px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--accent);
+      transition: width 0.35s ease;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      align-self: flex-start;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 750;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+    }
+
+    .status-pill.in-progress {
+      color: var(--accent);
+      border-color: rgba(182, 243, 107, 0.35);
+      background: var(--accent-soft);
+    }
+
+    .status-pill.ready {
+      color: var(--warn);
+      border-color: rgba(251, 191, 36, 0.35);
+      background: rgba(251, 191, 36, 0.09);
+    }
+
+    .status-pill.awarded {
+      color: var(--ok);
+      border-color: rgba(74, 222, 128, 0.35);
+      background: rgba(74, 222, 128, 0.09);
+    }
+
+    .challenge-note {
+      margin-top: 4px;
+      padding: 13px 15px;
+      border-left: 4px solid var(--accent);
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--muted);
+      line-height: 1.6;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app" id="app">
+    <main class="main">
+      <div class="topbar">
+        <h1>Weekly Challenges</h1>
+        <div id="userChip" class="muted"></div>
+      </div>
+
+      <section class="card">
+        <div class="challenge-summary">
+          <div>
+            <h2>This week's workout challenges</h2>
+            <div class="challenge-week" id="weekLabel">Loading week...</div>
+          </div>
+          <div class="stat-value" id="rewardPotential">—</div>
+        </div>
+        <p class="muted" style="margin-top:10px">
+          Complete a challenge, then show your saved workout logs to gym staff.
+          Staff verify each challenge before loyalty points are added.
+        </p>
+      </section>
+
+      <div id="challengeMessage" class="card" hidden></div>
+      <div id="challengeList" class="challenge-grid">
+        <div class="card"><p class="muted">Loading challenges...</p></div>
+      </div>
+
+      <section class="card">
+        <h2>How verification works</h2>
+        <ol class="muted" style="margin:0;padding-left:20px;line-height:1.8">
+          <li>Your assessment sets the weekly workout-day targets.</li>
+          <li>Save workouts in NutriFit. Progress updates from your workout logs.</li>
+          <li>When the target is reached, the challenge waits for staff verification.</li>
+          <li>Gym staff review your logs and award points after verifying the challenge.</li>
+        </ol>
+        <p class="challenge-note">
+          Points are not added automatically. You can see awarded challenges in
+          your <a href="loyalty.html">Loyalty rewards</a> history.
+        </p>
+      </section>
+    </main>
+  </div>
+
+  <script src="api.js"></script>
+  <script src="nav.js"></script>
+  <script>
+    bootShell('weekly-challenges.html');
+
+    const challengeList = document.getElementById('challengeList');
+    const challengeMessage = document.getElementById('challengeMessage');
+
+    function escapeHtml(value) {
+      return String(value ?? '').replace(/[&<>"']/g, char => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+      }[char]));
+    }
+
+    function formatDate(value) {
+      if (!value) return '—';
+
+      const date = new Date(`${value}T00:00:00`);
+      return Number.isNaN(date.getTime())
+        ? value
+        : date.toLocaleDateString(undefined, {
+            month: 'short',
+            day: 'numeric',
+            year: 'numeric'
+          });
+    }
+
+    function renderChallenges(data) {
+      const challenges = Array.isArray(data.challenges) ? data.challenges : [];
+
+      document.getElementById('weekLabel').textContent =
+        `${formatDate(data.week_start)} – ${formatDate(data.week_end)}`;
+
+      const rewardPotential = challenges.reduce((total, challenge) => {
+        if (challenge.points_awarded || challenge.status !== 'active') {
+          return total;
+        }
+        return total + Number(challenge.reward_points || 0);
+      }, 0);
+
+      document.getElementById('rewardPotential').textContent =
+        `${rewardPotential} pts`;
+
+      if (!challenges.length) {
+        challengeList.innerHTML = '';
+        challengeMessage.hidden = false;
+        challengeMessage.innerHTML =
+          '<p class="muted" style="margin:0">No challenges are available for this week yet.</p>';
+        return;
+      }
+
+      challengeMessage.hidden = true;
+
+      challengeList.innerHTML = challenges.map(challenge => {
+        const target = Number(challenge.target_workout_days || 0);
+        const progress = Math.min(
+          Number(challenge.current_progress || 0),
+          target
+        );
+        const percent = target > 0
+          ? Math.min(100, Math.round((progress / target) * 100))
+          : 0;
+
+        const awarded =
+          challenge.points_awarded === true ||
+          challenge.status === 'completed';
+        const ready =
+          !awarded &&
+          challenge.status === 'active' &&
+          (challenge.ready_for_verification === true || progress >= target);
+
+        let statusClass = 'in-progress';
+        let statusText = 'In progress';
+
+        if (awarded) {
+          statusClass = 'awarded';
+          statusText = 'Points awarded';
+        } else if (challenge.status === 'expired') {
+          statusClass = '';
+          statusText = 'Expired';
+        } else if (ready) {
+          statusClass = 'ready';
+          statusText = 'Awaiting staff verification';
+        }
+
+        const difficulty = String(challenge.difficulty || '').toLowerCase();
+
+        return `
+          <article class="challenge-card ${escapeHtml(difficulty)}">
+            <div class="challenge-card-header">
+              <span class="difficulty-label">${escapeHtml(difficulty || 'challenge')}</span>
+              <span class="challenge-points">+${Number(challenge.reward_points || 0)} pts</span>
+            </div>
+
+            <h3>${escapeHtml(challenge.title)}</h3>
+            <p>${escapeHtml(challenge.description || '')}</p>
+
+            <div class="progress-meta">
+              <span>${progress} / ${target} workout days</span>
+              <span>${percent}%</span>
+            </div>
+            <div class="progress-track" aria-hidden="true">
+              <div class="progress-fill" style="width:${percent}%"></div>
+            </div>
+
+            <span class="status-pill ${statusClass}">${statusText}</span>
+          </article>
+        `;
+      }).join('');
+    }
+
+    async function loadChallenges() {
+      try {
+        const data = await apiGet('/workouts/weekly-challenges');
+        renderChallenges(data || {});
+      } catch (err) {
+        challengeList.innerHTML = '';
+        challengeMessage.hidden = false;
+        challengeMessage.innerHTML = `
+          <p class="msg err" style="margin:0">${escapeHtml(err.message)}</p>
+          <p class="muted" style="margin-bottom:0">
+            Finish your <a href="workout-assessment.html">workout assessment</a>
+            and try again.
+          </p>
+        `;
+      }
+    }
+
+    loadChallenges();
+  </script>
+</body>
+</html>

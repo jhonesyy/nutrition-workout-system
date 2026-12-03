@@ -7,11 +7,26 @@ const {
   addFood,
   updateFood,
   deleteFood,
-  getSafeFoodsForUser
+  getSafeFoodsForUser,
+  getFoodAllergenReviewQueue,
+  reviewFoodAllergens
 } = require('./food.controller');
 
 const { authenticateToken, authorizeRoles } = require('../../middleware/auth.middleware');
 
+router.get(
+  '/review-queue',
+  authenticateToken,
+  authorizeRoles('admin', 'super_admin'),
+  getFoodAllergenReviewQueue
+);
+
+router.post(
+  '/:id/review',
+  authenticateToken,
+  authorizeRoles('admin', 'super_admin'),
+  reviewFoodAllergens
+);
 router.get('/', getFoods);
 
 router.get('/safe/list', authenticateToken, getSafeFoodsForUser);

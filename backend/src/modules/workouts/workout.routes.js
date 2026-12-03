@@ -14,6 +14,8 @@ const {
   getExercise,
   getMyWorkoutPlan,
   getMyWeeklyChallenges,
+  getAdminWeeklyChallenges,
+  verifyWeeklyChallenge,
   addExercise,
   updateExercise,
   deleteExercise,
@@ -88,6 +90,21 @@ router.get('/recommend', authenticateToken, getWorkoutRecommendations);
 
 // Weekly challenges
 router.get('/weekly-challenges', authenticateToken, getMyWeeklyChallenges);
+
+// Staff weekly challenge monitoring and manual verification
+router.get(
+  '/admin/weekly-challenges',
+  authenticateToken,
+  authorizeRoles('admin', 'super_admin', 'gym_manager'),
+  getAdminWeeklyChallenges
+);
+
+router.post(
+  '/admin/weekly-challenges/:id/verify',
+  authenticateToken,
+  authorizeRoles('admin', 'super_admin', 'gym_manager'),
+  verifyWeeklyChallenge
+);
 
 // Admin exercise CRUD
 router.post(

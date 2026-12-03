@@ -1,32 +1,4 @@
 const pool = require('../../config/db');
-const loyaltyService = require('../loyalty/loyalty.service');
-
-const STEP_GOAL = 8000;
-const POINTS_FOR_GOAL = 20;
-
-// Award the daily step bonus at most once per member per day.
-// The unique reference_id makes this safe under concurrent syncs.
-const awardDailyStepBonus = async (userId, stepsValue) => {
-  if (stepsValue < STEP_GOAL) return null;
-
-  const referenceId = `steps_${userId}_${new Date()
-    .toISOString()
-    .slice(0, 10)}`;
-
-  const existing = await pool.query(
-    `SELECT id FROM loyalty_transactions WHERE reference_id = $1 LIMIT 1`,
-    [referenceId]
-  );
-
-  if (existing.rows.length > 0) return null;
-
-  return loyaltyService.addPoints(
-    userId,
-    POINTS_FOR_GOAL,
-    `Daily step goal reached (${stepsValue} steps)`,
-    referenceId
-  );
-};
 
 // Sync / upsert today's activity data
 const syncActivity = async (userId, { steps, active_calories }) => {
@@ -44,13 +16,6 @@ const syncActivity = async (userId, { steps, active_calories }) => {
      RETURNING *`,
     [userId, stepsValue, caloriesValue]
   );
-
-  try {
-    await awardDailyStepBonus(userId, stepsValue);
-  } catch (bonusError) {
-    // A points failure must not fail the activity sync itself.
-    console.error('Daily step reward failed:', bonusError.message);
-  }
 
   return result.rows[0];
 };

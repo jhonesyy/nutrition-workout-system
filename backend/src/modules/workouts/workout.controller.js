@@ -111,6 +111,35 @@ const getMyWeeklyChallenges = async (req, res) => {
   }
 };
 
+const getAdminWeeklyChallenges = async (req, res) => {
+  try {
+    const result = await weeklyChallengeService.getChallengeReviewList(
+      req.query.week_start
+    );
+    return success(res, result);
+  } catch (err) {
+    console.error('Weekly challenge review error:', err);
+    return badRequest(res, err.message);
+  }
+};
+
+const verifyWeeklyChallenge = async (req, res) => {
+  try {
+    const result = await weeklyChallengeService.verifyChallenge(
+      req.params.id,
+      req.user.id
+    );
+    return success(
+      res,
+      result,
+      'Weekly challenge verified and points awarded'
+    );
+  } catch (err) {
+    console.error('Weekly challenge verification error:', err);
+    return badRequest(res, err.message);
+  }
+};
+
 const logWorkout = async (req, res) => {
   try {
     const log = await workoutService.logWorkout(req.user.id, req.body);
@@ -166,6 +195,8 @@ module.exports = {
   getExercise,
   getMyWorkoutPlan,
   getMyWeeklyChallenges,
+  getAdminWeeklyChallenges,
+  verifyWeeklyChallenge,
   addExercise,
   updateExercise,
   deleteExercise,

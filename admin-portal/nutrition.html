@@ -1,4 +1,5 @@
-﻿<!DOCTYPE html>
+
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -6,81 +7,604 @@
   <title>Nutrition | NutriFit Admin</title>
   <link rel="stylesheet" href="style.css" />
 
-<style>
-  .food-modal {
-    display: none;
-    position: fixed;
-    inset: 0;
-    z-index: 9999;
-    background: rgba(0,0,0,.65);
-    align-items: center;
-    justify-content: center;
-    padding: 20px;
-  }
+  <style>
+    .food-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: rgba(0, 0, 0, .65);
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
 
-  .food-modal.active {
-    display: flex;
-  }
+    .food-modal.active { display: flex; }
 
-  .food-modal-content {
-    background: #fff;
-    width: 100%;
-    max-width: 750px;
-    max-height: 90vh;
-    overflow-y: auto;
-    border-radius: 12px;
-    padding: 25px;
-    box-shadow: 0 15px 50px rgba(0,0,0,.3);
-    position: relative;
-  }
-
-  .food-modal-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 22px;
-    border-bottom: 1px solid #eee;
-    padding-bottom: 15px;
-  }
-
-  .food-modal-header h2 {
-    margin: 0;
-  }
-
-  .food-modal-close {
-    border: none;
-    background: none;
-    font-size: 28px;
-    cursor: pointer;
-    color: #666;
-  }
-
-  .food-modal-content .form-row {
-    margin-bottom: 15px;
-  }
-
-  .food-modal-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: 10px;
-    margin-top: 20px;
-  }
-
-  @media (max-width: 600px) {
     .food-modal-content {
+      background: #fff;
+      width: 100%;
+      max-width: 750px;
+      max-height: 90vh;
+      overflow-y: auto;
+      border-radius: 12px;
+      padding: 25px;
+      box-shadow: 0 15px 50px rgba(0, 0, 0, .3);
+      position: relative;
+    }
+
+    .food-modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 22px;
+      border-bottom: 1px solid #eee;
+      padding-bottom: 15px;
+    }
+
+    .food-modal-header h2 { margin: 0; }
+
+    .food-modal-close {
+      border: none;
+      background: none;
+      font-size: 28px;
+      cursor: pointer;
+      color: #666;
+    }
+
+    .food-modal-content .form-row { margin-bottom: 15px; }
+
+    .food-modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    .food-pagination {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 16px;
+    }
+
+    .food-pagination-buttons {
+      display: flex;
+      gap: 8px;
+    }
+
+    .food-pagination button:disabled {
+      opacity: .5;
+      cursor: not-allowed;
+    }
+
+    .food-status-reviewed {
+      color: #2e7d32;
+      font-weight: 600;
+    }
+
+    .food-status-pending {
+      color: #b26a00;
+      font-weight: 600;
+    }
+
+    .food-table-wrapper {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    .allergen-notice {
+      padding: 14px 16px;
+      border: 1px solid #e2c98c;
+      background: #fff9e9;
+      color: #684d0b;
+      border-radius: 8px;
+      margin: 12px 0 18px;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .allergen-review-card {
+      border: 1px solid #ddd;
+      border-radius: 10px;
       padding: 18px;
+      margin-bottom: 16px;
+      background: #fff;
     }
 
-    .food-modal-content .form-row {
-      flex-direction: column;
+    .allergen-review-card h3 { margin: 0 0 8px; }
+
+    .allergen-review-meta {
+      color: #666;
+      font-size: 13px;
+      margin-bottom: 12px;
     }
 
-    .food-modal-actions button {
-      flex: 1;
+    .allergen-review-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin: 14px 0;
     }
+
+    .allergen-review-panel {
+      background: #f7f7f7;
+      border-radius: 7px;
+      padding: 12px;
+      min-width: 0;
+    }
+
+    .allergen-review-panel strong {
+      display: block;
+      margin-bottom: 7px;
+    }
+
+    .allergen-review-panel p {
+      margin: 0;
+      font-size: 13px;
+      overflow-wrap: anywhere;
+      line-height: 1.6;
+    }
+
+    .allergen-review-warnings {
+      background: #fff8e8;
+      border-left: 4px solid #d69b22;
+      padding: 10px 12px;
+      margin: 12px 0;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .allergen-review-conflicts {
+      background: #fff0f0;
+      border-left: 4px solid #c62828;
+      padding: 10px 12px;
+      margin: 12px 0;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .allergen-review-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .allergen-review-actions button:disabled {
+      opacity: .55;
+      cursor: not-allowed;
+    }
+
+    .allergen-review-actions .reject-button { color: #c62828; }
+
+    .allergen-review-actions .apply-button {
+      background: #222;
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .allergen-review-actions .apply-button:hover {
+      opacity: .88;
+    }
+
+    .allergen-review-status {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 8px;
+      border-radius: 5px;
+      background: #f1f1f1;
+      margin-top: 5px;
+    }
+
+    .allergen-review-status.pending {
+      background: #fff1d6;
+      color: #8a5b00;
+    }
+
+    .allergen-review-status.approved {
+      background: #e7f5e9;
+      color: #216b2a;
+    }
+
+    .allergen-review-status.rejected {
+      background: #fdeaea;
+      color: #a32121;
+    }
+
+    .allergen-review-status.corrected {
+      background: #e8efff;
+      color: #254c9b;
+    }
+
+    .allergen-review-notes {
+      width: 100%;
+      min-height: 65px;
+      resize: vertical;
+      margin-top: 10px;
+    }
+
+    .allergen-review-search {
+      max-width: 320px;
+      width: 100%;
+    }
+
+    .allergen-review-empty {
+      padding: 20px;
+      text-align: center;
+      color: #666;
+    }
+
+    .allergen-tag-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .allergen-tag {
+      display: inline-block;
+      background: #ededed;
+      color: #333;
+      border-radius: 5px;
+      padding: 4px 7px;
+      font-size: 12px;
+    }
+
+    .allergen-review-card label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin-top: 12px;
+    }
+
+    .allergen-review-message {
+      font-size: 13px;
+      margin-top: 10px;
+      min-height: 18px;
+    }
+
+    .allergen-review-verification {
+      margin-top: 14px;
+      padding: 12px;
+      background: #f5f8ff;
+      border: 1px solid #d8e2f5;
+      border-radius: 7px;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    @media (max-width: 600px) {
+      .food-modal-content { padding: 18px; }
+      .food-modal-content .form-row { flex-direction: column; }
+      .food-modal-actions button { flex: 1; }
+      .allergen-review-grid { grid-template-columns: 1fr; }
+      .allergen-review-actions button { width: 100%; }
+    }
+  </style>
+<style id="allergen-review-ui-overrides">
+/* =========================================
+   NUTRIFIT - ALLERGEN REVIEW QUEUE UI
+========================================= */
+
+#allergenReviewSection {
+  color: #253329;
+}
+
+#allergenReviewTabs {
+  gap: 10px !important;
+  margin: 18px 0 20px !important;
+}
+
+#allergenReviewTabs button {
+  min-height: 42px;
+  padding: 9px 17px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  transition: background .18s ease, border-color .18s ease;
+}
+
+#allergenReviewTabs button.btn-dark {
+  background: #285b36;
+  border-color: #285b36;
+  color: #fff;
+}
+
+#allergenReviewTabs button:not(.btn-dark) {
+  background: #fff;
+  border: 1px solid #d8e0d9;
+  color: #435448;
+}
+
+#allergenReviewTabs button:not(.btn-dark):hover {
+  background: #f1f6f1;
+  border-color: #9bb4a0;
+}
+
+#allergenPendingList,
+#allergenHistoryList {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 15px;
+}
+
+.allergen-review-card {
+  width: 100%;
+  margin: 0 0 15px !important;
+  overflow: hidden;
+  border: 1px solid #dce5dd !important;
+  border-radius: 14px !important;
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(30, 55, 35, .045);
+  transition: box-shadow .18s ease, border-color .18s ease;
+}
+
+.allergen-review-card:hover {
+  border-color: #b9cdbd !important;
+  box-shadow: 0 5px 16px rgba(30, 55, 35, .075);
+}
+
+.allergen-review-card .card-body {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  padding: 20px 22px;
+}
+
+/* Food heading */
+.allergen-review-card .card-body > .d-flex:first-child {
+  gap: 12px;
+  align-items: center !important;
+  margin-bottom: 15px;
+}
+
+.allergen-review-card h5 {
+  margin: 0 0 5px !important;
+  color: #203c29;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.allergen-review-card .small.text-muted {
+  color: #68776c !important;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+/* Status badge */
+.allergen-review-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  min-height: 29px;
+  padding: 5px 11px;
+  border: 1px solid #ead9a9;
+  border-radius: 999px;
+  background: #fff7df;
+  color: #80600b;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.allergen-review-status.approved {
+  border-color: #b9dfc2;
+  background: #eaf7ed;
+  color: #246538;
+}
+
+.allergen-review-status.corrected {
+  border-color: #b9d6ee;
+  background: #edf6ff;
+  color: #205b8b;
+}
+
+.allergen-review-status.rejected {
+  border-color: #efc3c3;
+  background: #fff0f0;
+  color: #a33333;
+}
+
+/* Classification information panels */
+.allergen-review-card .mt-3:has(> .fw-semibold) {
+  margin-top: 12px !important;
+  padding: 13px 15px;
+  border: 1px solid #e7ece7;
+  border-radius: 10px;
+  background: #f8faf8;
+}
+
+.allergen-review-card .fw-semibold {
+  margin-bottom: 8px !important;
+  color: #344b39;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.allergen-review-card .mt-3:has(> .fw-semibold) .text-danger {
+  color: #a33434 !important;
+}
+
+.allergen-review-card .mt-3:has(> .fw-semibold) .text-warning {
+  color: #8a6414 !important;
+}
+
+/* Classification tags */
+.allergen-review-card .badge {
+  display: inline-flex;
+  align-items: center;
+  margin: 2px 4px 2px 0;
+  padding: 6px 10px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* Source and ingredient information */
+.allergen-review-card .card-body > .small.text-muted {
+  display: block;
+  margin-top: 13px;
+  padding: 10px 12px;
+  border-left: 3px solid #b7c9ba;
+  border-radius: 0 7px 7px 0;
+  background: #f5f8f5;
+  color: #657268 !important;
+}
+
+/* Action buttons */
+.allergen-review-card .mt-3.d-flex {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px !important;
+  margin-top: 16px !important;
+}
+
+.allergen-review-card button {
+  min-height: 39px;
+  padding: 8px 15px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 600;
+  transition: background .15s ease, transform .15s ease;
+}
+
+.allergen-review-card button:hover {
+  transform: translateY(-1px);
+}
+
+.allergen-review-card button.btn-success {
+  border-color: #285b36;
+  background: #285b36;
+  color: #fff;
+}
+
+.allergen-review-card button.btn-success:hover {
+  background: #204a2c;
+}
+
+.allergen-review-card button.btn-outline-danger {
+  border-color: #e2bcbc;
+  color: #a33b3b;
+}
+
+.allergen-review-card button.btn-outline-danger:hover {
+  background: #fff1f1;
+}
+
+.allergen-review-card button.btn-outline-primary {
+  border-color: #b9cdbd;
+  color: #285b36;
+}
+
+.allergen-review-card button.btn-outline-primary:hover {
+  border-color: #285b36;
+  background: #edf5ef;
+}
+
+/* Correction editor */
+.allergen-review-card #correction-editor-1,
+.allergen-review-card [id^="correction-editor-"] {
+  margin-top: 16px !important;
+  padding: 18px !important;
+  border: 1px solid #d7e4d9 !important;
+  border-radius: 12px !important;
+  background: #f7faf7;
+}
+
+.allergen-review-card label {
+  color: #344b39;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.allergen-review-card textarea {
+  width: 100%;
+  min-height: 76px;
+  padding: 10px 12px;
+  border: 1px solid #ccd8ce;
+  border-radius: 8px;
+  background: #fff;
+  font-size: 14px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.allergen-review-card textarea:focus {
+  border-color: #548b60;
+  outline: 3px solid rgba(84, 139, 96, .13);
+}
+
+.allergen-review-card .form-text {
+  margin-top: 6px;
+  color: #718074;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.allergen-review-card .form-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+}
+
+.allergen-review-card .form-check-input {
+  flex: 0 0 auto;
+  margin-top: 3px;
+}
+
+.allergen-review-card .form-check-label {
+  line-height: 1.5;
+}
+
+/* Empty state */
+.allergen-review-empty {
+  padding: 30px 20px;
+  border: 1px dashed #cbd8cd;
+  border-radius: 12px;
+  background: #f8faf8;
+  color: #68776c;
+  font-size: 14px;
+  text-align: center;
+}
+
+/* Small screens */
+@media (max-width: 600px) {
+  .allergen-review-card .card-body {
+    padding: 15px;
   }
+
+  .allergen-review-card .card-body > .d-flex:first-child {
+    align-items: flex-start !important;
+    flex-direction: column;
+  }
+
+  .allergen-review-card .mt-3.d-flex {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .allergen-review-card .mt-3.d-flex button {
+    width: 100%;
+  }
+
+  .allergen-review-card .mt-3.d-flex button:first-child {
+    grid-column: 1 / -1;
+  }
+
+  #allergenReviewTabs button {
+    flex: 1 1 auto;
+  }
+}
 </style>
 </head>
+
 <body>
   <div class="admin-layout">
     <aside class="sidebar">
@@ -88,6 +612,7 @@
         <h2>NutriFit</h2>
         <span>Admin Portal</span>
       </div>
+
       <nav>
         <a href="dashboard.html">Dashboard</a>
         <a href="users.html">Users</a>
@@ -96,7 +621,7 @@
         <a href="exercises.html">Exercises</a>
         <a href="mobility.html">Mobility Test</a>
         <a href="workouts-log.html">Workout Logs</a>
-        <a href="loyalty.html">Loyalty & Rewards</a>
+        <a href="loyalty.html">Loyalty &amp; Rewards</a>
         <a href="analytics.html">Analytics</a>
         <a href="gym-settings.html">Gym Settings</a>
         <a href="ai-settings.html">AI Settings</a>
@@ -108,144 +633,277 @@
     <main class="main-content">
       <header class="topbar">
         <h1>Nutrition Management</h1>
-        <div class="admin-info" id="adminInfo">Admin | House of Strength GYM</div>
+        <div class="admin-info" id="adminInfo">
+          Admin | House of Strength GYM
+        </div>
       </header>
 
-      <!-- Add / Edit Form -->
+      <!-- ADD FOOD FORM -->
       <section class="content-card">
         <h2 id="formTitle">Add New Food</h2>
+
+        <div class="allergen-notice">
+          New food allergen tags are provisional classifications only.
+          Do not enter <strong>None</strong> or
+          <strong>allergen_reviewed</strong> here.
+          Complete an individual review in the Allergen Review Queue
+          before marking a food as reviewed.
+        </div>
+
         <form id="foodForm">
           <input type="hidden" id="foodId" />
+
           <div class="form-row">
             <input type="text" id="name" placeholder="Food name" required />
             <input type="text" id="brand" placeholder="Brand" />
             <input type="text" id="serving_size" placeholder="Serving size (e.g. 100g)" />
           </div>
+
           <div class="form-row">
             <input type="number" id="calories" placeholder="Calories" step="0.1" min="0" required />
             <input type="number" id="protein_g" placeholder="Protein (g)" step="0.1" min="0" required />
             <input type="number" id="carbs_g" placeholder="Carbs (g)" step="0.1" min="0" required />
             <input type="number" id="fat_g" placeholder="Fat (g)" step="0.1" min="0" required />
           </div>
+
           <div class="form-row">
             <input type="number" id="fiber_g" placeholder="Fiber (g)" step="0.1" min="0" />
-            <input type="text" id="allergen_tags" placeholder="Allergens (comma-separated; enter None if none identified)" />
-            <label style="display:flex;align-items:center;gap:8px;min-width:220px;">
-              <input type="checkbox" id="allergen_reviewed" style="width:auto;" />
-              Ingredients and allergen information reviewed
-            </label>
-            <button type="submit" class="btn btn-dark" id="submitBtn">Add Food</button>
-            <button type="button" class="btn" id="cancelEditBtn" style="display:none;">Cancel</button>
+            <input type="text" id="allergen_tags" placeholder="Provisional allergens (comma-separated)" />
+
+            <button type="submit" class="btn btn-dark" id="submitBtn">
+              Add Food
+            </button>
+
+            <button type="button" class="btn" id="cancelEditBtn" style="display:none;">
+              Cancel
+            </button>
           </div>
         </form>
+
         <p id="formMsg" style="margin-top:10px;font-size:13px;"></p>
       </section>
 
-      <!-- Food List -->
+      <!-- ALLERGEN REVIEW QUEUE -->
+      <section class="content-card" id="allergenReviewSection" style="display:none;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+          <h2 style="margin:0;">Allergen Review Queue</h2>
+          <button
+            type="button"
+            class="btn"
+            id="toggleAllergenReviewQueue"
+            aria-expanded="true"
+          >
+            Hide Queue
+          </button>
+        </div>
+        <div id="allergenReviewQueueContent">
+
+        <div class="allergen-notice">
+          <strong>Manual verification required.</strong>
+          Suggestions are generated from food name and brand only.
+          The database does not contain the actual ingredient list or
+          cross-contact information. These suggestions are not verified
+          allergen facts. Check the actual product ingredients and
+          cross-contact information before confirming.
+          No suggestion does not mean allergen-free.
+        </div>
+
+        <div class="form-row" style="align-items:center;margin-bottom:12px;">
+          <input
+            type="text"
+            id="allergenReviewSearch"
+            class="allergen-review-search"
+            placeholder="Search review queue..."
+          />
+
+          <button type="button" class="btn" id="refreshAllergenQueue">
+            Refresh Queue
+          </button>
+
+          <span id="allergenQueueCount" style="font-size:13px;"></span>
+        </div>
+
+        <div id="allergenReviewMessage" class="allergen-review-message"></div>
+
+                <div id="allergenReviewTabs" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
+          <button type="button" class="btn btn-dark" data-review-tab="pending">
+            Pending Reviews (<span id="pendingReviewCount">0</span>)
+          </button>
+          <button type="button" class="btn" data-review-tab="history">
+            Review History (<span id="historyReviewCount">0</span>)
+          </button>
+        </div>
+
+        <div id="allergenPendingList">
+          <div class="allergen-review-empty">Loading pending reviews...</div>
+        </div>
+
+        <div id="allergenHistoryList" style="display:none;">
+          <div class="allergen-review-empty">No review history yet.</div>
+        </div>
+              </div>
+</section>
+
+      <!-- FOOD LIST -->
       <section class="content-card">
         <h2>Food List</h2>
+
         <div class="form-row" style="margin-bottom:12px;">
-          <input type="text" id="searchInput" placeholder="Search foods..." style="max-width:280px;" />
+          <input
+            type="text"
+            id="searchInput"
+            placeholder="Search foods..."
+            style="max-width:280px;"
+          />
         </div>
-        <table>
-          <thead>
-            <tr>
-              <th>ID</th>
-              <th>Name</th>
-              <th>Brand</th>
-              <th>Calories</th>
-              <th>Protein</th>
-              <th>Carbs</th>
-              <th>Fat</th>
-              <th>Allergens</th>
-              <th>Review status</th>
-              <th>Action</th>
-            </tr>
-          </thead>
-          <tbody id="foodTableBody">
-            <tr><td colspan="10">Loading...</td></tr>
-          </tbody>
-        </table>
+
+        <div class="food-table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Brand</th>
+                <th>Calories</th>
+                <th>Protein</th>
+                <th>Carbs</th>
+                <th>Fat</th>
+                <th>Allergens</th>
+                <th>Review status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+
+            <tbody id="foodTableBody">
+              <tr><td colspan="10">Loading...</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="food-pagination" id="foodPagination">
+          <span id="foodPageInfo">Page 1</span>
+
+          <div class="food-pagination-buttons">
+            <button type="button" class="btn" id="foodPrevPage" disabled>
+              Previous
+            </button>
+
+            <button type="button" class="btn" id="foodNextPage" disabled>
+              Next
+            </button>
+          </div>
+        </div>
       </section>
     </main>
   </div>
 
+  <!-- EDIT FOOD MODAL -->
+  <div class="food-modal" id="foodEditModal">
+    <div class="food-modal-content">
+      <div class="food-modal-header">
+        <h2>Edit Food</h2>
 
-<!-- EDIT FOOD MODAL -->
-<div class="food-modal" id="foodEditModal">
-  <div class="food-modal-content">
+        <button type="button" class="food-modal-close" id="closeFoodModal">
+          &times;
+        </button>
+      </div>
 
-    <div class="food-modal-header">
-      <h2>Edit Food</h2>
-      <button type="button" class="food-modal-close" id="closeFoodModal">&times;</button>
+      <div class="allergen-notice">
+        Allergen classifications cannot be changed in this form.
+        Use the Allergen Review Queue for individual allergen decisions.
+      </div>
+
+      <form id="foodEditForm">
+        <input type="hidden" id="edit_foodId" />
+
+        <div class="form-row">
+          <input type="text" id="edit_name" placeholder="Food name" required />
+          <input type="text" id="edit_brand" placeholder="Brand" />
+          <input type="text" id="edit_serving_size" placeholder="Serving size (e.g. 100g)" />
+        </div>
+
+        <div class="form-row">
+          <input type="number" id="edit_calories" placeholder="Calories" step="0.1" min="0" required />
+          <input type="number" id="edit_protein_g" placeholder="Protein (g)" step="0.1" min="0" required />
+          <input type="number" id="edit_carbs_g" placeholder="Carbs (g)" step="0.1" min="0" required />
+          <input type="number" id="edit_fat_g" placeholder="Fat (g)" step="0.1" min="0" required />
+        </div>
+
+        <div class="form-row">
+          <input type="number" id="edit_fiber_g" placeholder="Fiber (g)" step="0.1" min="0" />
+        </div>
+
+        <p id="editFormMsg" style="font-size:13px;margin-top:10px;"></p>
+
+        <div class="food-modal-actions">
+          <button type="button" class="btn" id="cancelFoodModal">Cancel</button>
+
+          <button type="submit" class="btn btn-dark" id="updateFoodBtn">
+            Update Food
+          </button>
+        </div>
+      </form>
     </div>
-
-    <form id="foodEditForm">
-      <input type="hidden" id="edit_foodId">
-
-      <div class="form-row">
-        <input type="text" id="edit_name" placeholder="Food name" required>
-        <input type="text" id="edit_brand" placeholder="Brand">
-        <input type="text" id="edit_serving_size" placeholder="Serving size (e.g. 100g)">
-      </div>
-
-      <div class="form-row">
-        <input type="number" id="edit_calories" placeholder="Calories" step="0.1" min="0" required>
-        <input type="number" id="edit_protein_g" placeholder="Protein (g)" step="0.1" min="0" required>
-        <input type="number" id="edit_carbs_g" placeholder="Carbs (g)" step="0.1" min="0" required>
-        <input type="number" id="edit_fat_g" placeholder="Fat (g)" step="0.1" min="0" required>
-      </div>
-
-      <div class="form-row">
-        <input type="number" id="edit_fiber_g" placeholder="Fiber (g)" step="0.1" min="0">
-        <input type="text" id="edit_allergen_tags"
-          placeholder="Allergens (comma-separated; enter None if none identified)">
-      </div>
-
-      <div class="form-row">
-        <label style="display:flex;align-items:center;gap:8px;">
-          <input type="checkbox" id="edit_allergen_reviewed" style="width:auto;">
-          Ingredients and allergen information reviewed
-        </label>
-      </div>
-
-      <p id="editFormMsg" style="font-size:13px;margin-top:10px;"></p>
-
-      <div class="food-modal-actions">
-        <button type="button" class="btn" id="cancelFoodModal">Cancel</button>
-        <button type="submit" class="btn btn-dark" id="updateFoodBtn">Update Food</button>
-      </div>
-    </form>
-
   </div>
-</div>
+
   <script>
-    // SMART API SWITCHING
-    const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-    const API_BASE = isLocalhost 
-      ? 'http://localhost:5000/api' 
+    // ============================================================
+    // API CONFIGURATION
+    // ============================================================
+
+    const isLocalhost =
+      window.location.hostname === 'localhost' ||
+      window.location.hostname === '127.0.0.1';
+
+    const API_BASE = isLocalhost
+      ? 'http://localhost:5000/api'
       : 'https://nutrition-workout-system.onrender.com/api';
 
     const token = localStorage.getItem('token');
-    const user = JSON.parse(localStorage.getItem('user') || 'null');
 
-    // ---- Auth guard ----
-    if (!token || !user || (user.role !== 'admin' && user.role !== 'gym_manager' && user.role !== 'super_admin')) {
+    let user = null;
+
+    try {
+      user = JSON.parse(localStorage.getItem('user') || 'null');
+    } catch {
+      user = null;
+    }
+
+    let currentPage = 1;
+    let totalPages = 1;
+    let currentSearch = '';
+    let searchTimeout = null;
+    let allergenSearchTimeout = null;
+    let allergenQueue = [];
+    let activeAllergenTab = 'pending';
+
+    const foodCache = new Map();
+
+    const canReviewAllergens =
+      !!user &&
+      ['admin', 'super_admin'].includes(user.role);
+
+    // ============================================================
+    // AUTH GUARD
+    // ============================================================
+
+    if (
+      !token ||
+      !user ||
+      !['admin', 'gym_manager', 'super_admin'].includes(user.role)
+    ) {
       window.location.href = 'index.html';
     }
 
     document.getElementById('adminInfo').textContent =
-      (user.full_name || user.email) + ' | ' + user.role;
+      (user?.full_name || user?.email || 'Admin') +
+      ' | ' +
+      (user?.role || 'admin');
 
-    // ---- Logout ----
-    document.getElementById('logoutBtn').addEventListener('click', (e) => {
-      e.preventDefault();
-      localStorage.removeItem('token');
-      localStorage.removeItem('user');
-      window.location.href = 'index.html';
-    });
+    // ============================================================
+    // AUTH HEADERS
+    // ============================================================
 
-    // ---- Helpers ----
     function authHeaders() {
       return {
         'Content-Type': 'application/json',
@@ -253,291 +911,1341 @@
       };
     }
 
-    function showMsg(text, isError = false) {
-      const el = document.getElementById('formMsg');
-      el.textContent = text;
-      el.style.color = isError ? '#c62828' : '#2e7d32';
+    // ============================================================
+    // HELPERS
+    // ============================================================
+
+    function escapeHtml(value) {
+      return String(value ?? '').replace(/[&<>"']/g, char => {
+        const entities = {
+          '&': '&amp;',
+          '<': '&lt;',
+          '>': '&gt;',
+          '"': '&quot;',
+          "'": '&#39;'
+        };
+
+        return entities[char];
+      });
     }
+
+    function showMsg(message, isError = false) {
+      const element = document.getElementById('formMsg');
+      element.textContent = message;
+      element.style.color = isError ? '#c62828' : '#2e7d32';
+    }
+
+    function getFoodTags(value) {
+      if (Array.isArray(value)) {
+        return value.map(tag => String(tag).trim()).filter(Boolean);
+      }
+
+      if (typeof value === 'string' && value.trim()) {
+        return value
+          .replace(/^\{|\}$/g, '')
+          .split(',')
+          .map(tag => tag.replace(/^"|"$/g, '').trim())
+          .filter(Boolean);
+      }
+
+      return [];
+    }
+
+    function normalizeTagInput(value) {
+      return String(value || '')
+        .split(',')
+        .map(tag => tag.trim().toLowerCase())
+        .filter(Boolean);
+    }
+
+    function buildProvisionalAllergenTags(inputValue) {
+      const tags = normalizeTagInput(inputValue)
+        .filter(tag => tag !== 'allergen_reviewed');
+
+      if (tags.includes('none')) {
+        throw new Error(
+          'None cannot be assigned when adding a food. Use the individual allergen review process after checking the actual ingredients and cross-contact information.'
+        );
+      }
+
+      return [...new Set(tags)];
+    }
+
+    function getFoodPayload(prefix = '', includeAllergens = false) {
+      const getValue = id => {
+        const element = document.getElementById(prefix + id);
+
+        if (!element) {
+          throw new Error('Missing form field: ' + prefix + id);
+        }
+
+        return element.value;
+      };
+
+      const payload = {
+        name: getValue('name').trim(),
+        brand: getValue('brand').trim() || null,
+        serving_size: getValue('serving_size').trim() || null,
+        calories: Number(getValue('calories')),
+        protein_g: Number(getValue('protein_g')),
+        carbs_g: Number(getValue('carbs_g')),
+        fat_g: Number(getValue('fat_g')),
+        fiber_g: Number(getValue('fiber_g')) || 0
+      };
+
+      if (includeAllergens) {
+        payload.allergen_tags = buildProvisionalAllergenTags(
+          getValue('allergen_tags')
+        );
+      }
+
+      return payload;
+    }
+
+    async function readResponse(response) {
+      let data;
+
+      try {
+        data = await response.json();
+      } catch {
+        throw new Error('The server returned an invalid response.');
+      }
+
+      if (!response.ok) {
+        throw new Error(data.message || 'Request failed');
+      }
+
+      return data;
+    }
+
+    function getResponseData(responseData) {
+      return responseData?.data ?? responseData;
+    }
+
+    function formatDate(value) {
+      if (!value) return 'Unknown date';
+
+      const date = new Date(value);
+
+      if (Number.isNaN(date.getTime())) {
+        return String(value);
+      }
+
+      return date.toLocaleString();
+    }
+
+    function renderTagList(tags) {
+      const safeTags = Array.isArray(tags) ? tags : [];
+
+      if (!safeTags.length) {
+        return '<span>None recorded</span>';
+      }
+
+      return `
+        <div class="allergen-tag-list">
+          ${safeTags.map(tag => `
+            <span class="allergen-tag">${escapeHtml(tag)}</span>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function renderStringList(items) {
+      if (!Array.isArray(items) || !items.length) {
+        return '<p>None reported by the suggestion engine.</p>';
+      }
+
+      return `
+        <ul style="margin:6px 0 0;padding-left:20px;">
+          ${items.map(item => `<li>${escapeHtml(item)}</li>`).join('')}
+        </ul>
+      `;
+    }
+
+    // ============================================================
+    // LOGOUT
+    // ============================================================
+
+    document.getElementById('logoutBtn').addEventListener('click', event => {
+      event.preventDefault();
+
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+
+      window.location.href = 'index.html';
+    });
+
+    // ============================================================
+    // ALLERGEN REVIEW QUEUE
+    // ============================================================
+
+    const allergenReviewSection =
+      document.getElementById('allergenReviewSection');
+
+    if (canReviewAllergens) {
+      allergenReviewSection.style.display = '';
+    }
+
+    function isCompletedAllergenReview(item) {
+      const status = String(item?.status || 'pending').toLowerCase();
+
+      return [
+        'approved',
+        'corrected',
+        'rejected',
+        'already_reviewed'
+      ].includes(status);
+    }
+    function getReviewStatusLabel(item) {
+      const status = String(item.status || 'pending').toLowerCase();
+
+      const labels = {
+        pending: 'Pending review',
+        pending_conflict: 'Review needed - conflict',
+        already_reviewed: 'Previously reviewed',
+        approved: 'Approved',
+        corrected: 'Corrected',
+        rejected: 'Rejected'
+      };
+
+      const cssClass =
+        status === 'approved' ? 'approved' :
+        status === 'corrected' ? 'corrected' :
+        status === 'rejected' ? 'rejected' :
+        'pending';
+
+      return `
+        <span class="allergen-review-status ${cssClass}">
+          ${escapeHtml(labels[status] || status)}
+        </span>
+      `;
+    }
+
+    function renderLastReview(lastReview) {
+      if (!lastReview) {
+        return '<p>No previous review decision recorded.</p>';
+      }
+
+      const reviewer =
+        lastReview.reviewer_name ||
+        (lastReview.reviewer_id
+          ? `User #${lastReview.reviewer_id}`
+          : 'Unknown reviewer');
+
+      return `
+        <p>
+          <strong>Decision:</strong>
+          ${escapeHtml(lastReview.decision || 'Unknown')}
+        </p>
+        <p>
+          <strong>Reviewer:</strong>
+          ${escapeHtml(reviewer)}
+        </p>
+        <p>
+          <strong>Date:</strong>
+          ${escapeHtml(formatDate(lastReview.reviewed_at))}
+        </p>
+        <p>
+          <strong>Previous tags:</strong>
+          ${escapeHtml(
+            Array.isArray(lastReview.previous_tags)
+              ? lastReview.previous_tags.join(', ') || 'None'
+              : 'Not available'
+          )}
+        </p>
+        <p>
+          <strong>Final tags:</strong>
+          ${escapeHtml(
+            Array.isArray(lastReview.final_tags)
+              ? lastReview.final_tags.join(', ') || 'None'
+              : 'Not available'
+          )}
+        </p>
+        ${lastReview.notes ? `
+          <p><strong>Notes:</strong> ${escapeHtml(lastReview.notes)}</p>
+        ` : ''}
+      `;
+    }
+
+    function setAllergenReviewTab(tab) {
+  const pendingList = document.getElementById('allergenPendingList');
+  const historyList = document.getElementById('allergenHistoryList');
+
+  if (!pendingList || !historyList) return;
+
+  activeAllergenTab = tab === 'history' ? 'history' : 'pending';
+
+  pendingList.style.display =
+    activeAllergenTab === 'pending' ? '' : 'none';
+
+  historyList.style.display =
+    activeAllergenTab === 'history' ? '' : 'none';
+
+  document.querySelectorAll(
+    '#allergenReviewTabs [data-review-tab]'
+  ).forEach(button => {
+    const active =
+      button.dataset.reviewTab === activeAllergenTab;
+
+    button.classList.toggle('btn-dark', active);
+    button.setAttribute('aria-pressed', String(active));
+  });
+}
+
+function renderAllergenReviewCard(item, historyMode = false) {
+  const id = Number(item.id);
+  const status = String(item.status || 'pending').toLowerCase();
+
+  const existingTags = Array.isArray(item.existing_allergen_tags)
+    ? item.existing_allergen_tags.filter(tag =>
+        String(tag).toLowerCase() !== 'allergen_reviewed'
+      )
+    : [];
+
+  const suggestedTags = Array.isArray(item.suggested_tags)
+    ? item.suggested_tags
+    : Array.isArray(item.suggested)
+      ? item.suggested.map(entry =>
+          typeof entry === 'string' ? entry : entry.tag
+        ).filter(Boolean)
+      : [];
+
+  const conflicts = Array.isArray(item.conflicts)
+    ? item.conflicts
+    : [];
+
+  const missing = Array.isArray(item.missing_from_existing)
+    ? item.missing_from_existing
+    : [];
+
+  const warnings = Array.isArray(item.warnings)
+    ? item.warnings
+    : [];
+
+  const lastReview = item.last_review || null;
+
+  const reviewLocked = !historyMode && (
+    ['approved', 'rejected'].includes(status) ||
+    (
+      status === 'corrected' &&
+      !conflicts.length &&
+      !missing.length
+    )
+  );
+
+  const editorTags = existingTags.join(', ');
+  const editorNotes = lastReview?.notes || '';
+
+  const cardTitle = `
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+      <div>
+        <h5 class="mb-1">${escapeHtml(item.name || 'Unnamed food')}</h5>
+        <div class="small text-muted">
+          Brand: ${escapeHtml(item.brand || 'No brand')}
+          | Serving: ${escapeHtml(item.serving_size || 'Not specified')}
+        </div>
+      </div>
+      ${getReviewStatusLabel(item)}
+    </div>
+  `;
+
+  const classificationDetails = `
+    <div class="mt-3">
+      <div class="fw-semibold mb-1">Existing classifications</div>
+      ${renderTagList(existingTags)}
+    </div>
+
+    <div class="mt-3">
+      <div class="fw-semibold mb-1">Suggested classifications</div>
+      ${renderTagList(suggestedTags)}
+    </div>
+
+    ${conflicts.length ? `
+      <div class="mt-3">
+        <div class="fw-semibold text-danger mb-1">Conflicts</div>
+        ${renderStringList(conflicts)}
+      </div>
+    ` : ''}
+
+    ${missing.length ? `
+      <div class="mt-3">
+        <div class="fw-semibold text-warning mb-1">Missing classifications</div>
+        ${renderStringList(missing)}
+      </div>
+    ` : ''}
+
+    ${warnings.length ? `
+      <div class="mt-3">
+        <div class="fw-semibold mb-1">Warnings</div>
+        ${renderStringList(warnings)}
+      </div>
+    ` : ''}
+
+    <div class="small text-muted mt-3">
+      Suggestion source: ${escapeHtml(item.suggestion_source || 'Not specified')}
+      <br>
+      Actual ingredients available in database:
+      ${item.ingredients_available ? 'Yes' : 'No'}
+    </div>
+  `;
+
+  const historyDetails = historyMode && lastReview
+    ? `<div class="mt-3">${renderLastReview(lastReview)}</div>`
+    : '';
+
+  const editor = `
+    <div
+      id="correction-editor-${id}"
+      class="mt-3 p-3 border rounded"
+      style="display:none;"
+    >
+      <label class="form-label" for="correction-tags-${id}">
+        Verified allergen classifications
+      </label>
+
+      <textarea
+        id="correction-tags-${id}"
+        class="form-control"
+        rows="3"
+        placeholder="Example: milk, eggs, soy"
+      >${escapeHtml(editorTags)}</textarea>
+
+      <div class="form-text">
+        Enter comma-separated classifications. Use none only when verified
+        that no listed allergens are present.
+      </div>
+
+      <label class="form-label mt-3" for="review-notes-${id}">
+        Review notes
+      </label>
+
+      <textarea
+        id="review-notes-${id}"
+        class="form-control"
+        rows="2"
+        placeholder="Optional verification notes"
+      >${escapeHtml(editorNotes)}</textarea>
+
+      <div class="form-check mt-3">
+        <input
+          class="form-check-input"
+          type="checkbox"
+          id="correction-confirm-${id}"
+        >
+        <label class="form-check-label" for="correction-confirm-${id}">
+          I verified these classifications against the actual ingredient
+          and cross-contact information.
+        </label>
+      </div>
+
+      <div class="mt-3 d-flex gap-2 flex-wrap">
+        <button
+          type="button"
+          class="btn btn-primary"
+          data-review-decision="corrected"
+          data-review-id="${id}"
+        >
+          Save Classifications
+        </button>
+      </div>
+
+      <div
+        id="review-message-${id}"
+        class="small mt-2"
+        aria-live="polite"
+      ></div>
+    </div>
+  `;
+
+  let actions = '';
+
+  if (historyMode) {
+    actions = `
+      <div class="mt-3">
+        <button
+          type="button"
+          class="btn btn-outline-primary"
+          data-review-toggle="${id}"
+          data-review-history="true"
+        >
+          Edit Classifications
+        </button>
+      </div>
+    `;
+  } else if (reviewLocked) {
+    actions = `
+      <div class="small text-muted mt-3">
+        This review is already complete.
+      </div>
+    `;
+  } else {
+    actions = `
+      <div class="mt-3 d-flex gap-2 flex-wrap">
+        <button
+          type="button"
+          class="btn btn-outline-primary"
+          data-review-toggle="${id}"
+        >
+          Correct Classification
+        </button>
+
+        <button
+          type="button"
+          class="btn btn-success"
+          data-review-decision="approved"
+          data-review-id="${id}"
+        >
+          Approve
+        </button>
+
+        <button
+          type="button"
+          class="btn btn-outline-danger"
+          data-review-decision="rejected"
+          data-review-id="${id}"
+        >
+          Reject
+        </button>
+      </div>
+    `;
+  }
+
+  return `
+    <article
+      class="allergen-review-card card mb-3"
+      data-review-id="${id}"
+    >
+      <div class="card-body">
+        ${cardTitle}
+        ${classificationDetails}
+        ${historyDetails}
+        ${actions}
+        ${editor}
+      </div>
+    </article>
+  `;
+}
+function renderAllergenQueue(items) {
+      const pendingContainer =
+        document.getElementById('allergenPendingList');
+
+      const historyContainer =
+        document.getElementById('allergenHistoryList');
+
+      if (!Array.isArray(items)) {
+        items = [];
+      }
+
+      const pendingItems = items.filter(
+        item => !isCompletedAllergenReview(item)
+      );
+
+      const historyItems = items.filter(
+        item => isCompletedAllergenReview(item)
+      );
+
+      document.getElementById('pendingReviewCount').textContent =
+        pendingItems.length;
+
+      document.getElementById('historyReviewCount').textContent =
+        historyItems.length;
+
+      document.getElementById('allergenQueueCount').textContent =
+        `${pendingItems.length} pending | ${historyItems.length} reviewed`;
+
+      pendingContainer.innerHTML = pendingItems.length
+        ? pendingItems.map(item => renderAllergenReviewCard(item, false)).join('')
+        : `
+          <div class="allergen-review-empty">
+            No pending allergen reviews.
+          </div>
+        `;
+
+      historyContainer.innerHTML = historyItems.length
+        ? historyItems.map(item => renderAllergenReviewCard(item, true)).join('')
+        : `
+          <div class="allergen-review-empty">
+            No completed reviews yet.
+          </div>
+        `;
+
+      setAllergenReviewTab(activeAllergenTab);
+    }
+
+    document.getElementById('allergenReviewTabs').addEventListener(
+      'click',
+      event => {
+        const button = event.target.closest('[data-review-tab]');
+
+        if (!button) return;
+
+        setAllergenReviewTab(button.dataset.reviewTab);
+      }
+    );
+
+    async function loadAllergenQueue(search = '') {
+      if (!canReviewAllergens) return;
+
+      const container = document.getElementById('allergenPendingList');
+      const message = document.getElementById('allergenReviewMessage');
+
+      container.innerHTML = `
+        <div class="allergen-review-empty">Loading pending reviews...</div>
+      `;
+
+      message.textContent = '';
+      message.style.color = '';
+
+      try {
+        const params = new URLSearchParams();
+
+        if (String(search).trim()) {
+          params.set('search', String(search).trim());
+        }
+
+        const query = params.toString();
+
+        const response = await fetch(
+          `${API_BASE}/foods/review-queue${query ? '?' + query : ''}`,
+          {
+            method: 'GET',
+            headers: authHeaders(),
+            cache: 'no-store'
+          }
+        );
+
+        const result = await readResponse(response);
+        const data = getResponseData(result);
+
+        allergenQueue = Array.isArray(data)
+          ? data
+          : Array.isArray(data?.foods)
+            ? data.foods
+            : [];
+
+        renderAllergenQueue(allergenQueue);
+
+      } catch (error) {
+        console.error('[Nutrition] Allergen queue failed:', error);
+
+        container.innerHTML = `
+          <div class="allergen-review-empty" style="color:#c62828;">
+            ${escapeHtml(error.message)}
+          </div>
+        `;
+      }
+    }
+
+    // ============================================================
+    // SUBMIT ALLERGEN REVIEW
+    // ============================================================
+
+    async function submitAllergenReview(id, decision) {
+      if (!canReviewAllergens) {
+        alert('You are not authorized to review allergen classifications.');
+        return;
+      }
+
+      if (!['approved', 'rejected', 'corrected'].includes(decision)) {
+        return;
+      }
+
+      const item = allergenQueue.find(
+        entry => Number(entry.id) === Number(id)
+      );
+
+      if (!item) {
+        alert('This food is no longer in the review queue. Refresh the queue.');
+        return;
+      }
+
+      const card = document.querySelector(
+        `.allergen-review-card[data-review-id="${Number(id)}"]`
+      );
+
+      if (!card) return;
+
+      const message = document.getElementById(`review-message-${id}`);
+      const notesElement = document.getElementById(`review-notes-${id}`);
+
+      const buttons = card.querySelectorAll(
+        'button[data-review-action]'
+      );
+
+      const notes = notesElement?.value.trim() || '';
+
+      const payload = {
+        decision,
+        notes
+      };
+
+      if (decision === 'approved') {
+        payload.reviewConfirmed = true;
+      }
+
+      if (decision === 'corrected') {
+        const tagsElement = document.getElementById(
+          `correction-tags-${id}`
+        );
+
+        const confirmElement = document.getElementById(
+          `correction-confirm-${id}`
+        );
+
+        if (!tagsElement || !confirmElement) return;
+
+        if (!confirmElement.checked) {
+          message.style.color = '#c62828';
+          message.textContent =
+            'Confirm that you checked the actual ingredients and cross-contact information.';
+          return;
+        }
+
+        const allowedTags = new Set([
+          'none',
+          'milk', 'dairy', 'lactose',
+          'egg',
+          'fish',
+          'shellfish',
+          'seafood',
+          'soy',
+          'peanut',
+          'tree_nut',
+          'nuts',
+          'wheat',
+          'gluten'
+        ]);
+
+        const finalTags = [
+          ...new Set(
+            tagsElement.value
+              .split(',')
+              .map(tag => tag.trim().toLowerCase())
+              .filter(Boolean)
+          )
+        ];
+
+        if (!finalTags.length) {
+          message.style.color = '#c62828';
+          message.textContent =
+            'Enter at least one final allergen classification.';
+          return;
+        }
+
+        const unsupported = finalTags.filter(
+          tag => !allowedTags.has(tag)
+        );
+
+        if (unsupported.length) {
+          message.style.color = '#c62828';
+          message.textContent =
+            'Unsupported classifications: ' + unsupported.join(', ');
+          return;
+        }
+
+        if (
+          finalTags.includes('none') &&
+          finalTags.length !== 1
+        ) {
+          message.style.color = '#c62828';
+          message.textContent =
+            'None cannot be combined with other classifications.';
+          return;
+        }
+
+        if (finalTags.includes('none')) {
+          const confirmedNone = confirm(
+            'You entered NONE.\n\n' +
+            'Have you verified the actual ingredients and cross-contact ' +
+            'information and confirmed that no relevant allergens are present?'
+          );
+
+          if (!confirmedNone) return;
+        }
+
+        payload.finalAllergenTags = finalTags;
+        payload.reviewConfirmed = true;
+      }
+
+      if (decision === 'rejected') {
+        const confirmed = confirm(
+          `Reject suggestions for "${item.name}"?\n\n` +
+          'This records rejection only. It will NOT change existing food tags ' +
+          'or mark the food allergen-free.'
+        );
+
+        if (!confirmed) return;
+      }
+
+      buttons.forEach(button => {
+        button.disabled = true;
+      });
+
+      message.style.color = '#555';
+
+      if (decision === 'approved') {
+        message.textContent = 'Applying allergen classifications...';
+      } else if (decision === 'corrected') {
+        message.textContent = 'Saving corrected classifications...';
+      } else {
+        message.textContent = 'Recording rejection...';
+      }
+
+      try {
+        const response = await fetch(
+          `${API_BASE}/foods/${encodeURIComponent(id)}/review`,
+          {
+            method: 'POST',
+            headers: authHeaders(),
+            body: JSON.stringify(payload)
+          }
+        );
+
+        await readResponse(response);
+
+        message.style.color = '#2e7d32';
+
+        if (decision === 'approved') {
+          message.textContent =
+            'Allergen classifications applied successfully.';
+        } else if (decision === 'corrected') {
+          message.textContent =
+            'Corrected allergen classifications saved successfully.';
+        } else {
+          message.textContent = 'Suggestions rejected successfully.';
+        }
+
+        await loadAllergenQueue(
+          document.getElementById('allergenReviewSearch').value
+        );
+
+        await loadFoods(currentSearch);
+
+      } catch (error) {
+        console.error('[Nutrition] Allergen review failed:', error);
+
+        message.style.color = '#c62828';
+        message.textContent = error.message;
+
+        buttons.forEach(button => {
+          button.disabled = false;
+        });
+      }
+    }
+    document.getElementById('allergenReviewSection').addEventListener(
+      'click',
+      event => {
+        const toggleButton = event.target.closest(
+          'button[data-review-toggle]'
+        );
+
+        if (toggleButton) {
+          const id = Number(toggleButton.dataset.reviewToggle);
+
+          if (!Number.isInteger(id) || id <= 0) return;
+
+          const editor = document.getElementById(
+            `correction-editor-${id}`
+          );
+
+          if (!editor) return;
+
+          const isHidden = editor.style.display === 'none';
+          const historyMode =
+            toggleButton.dataset.reviewHistory === 'true';
+
+          editor.style.display = isHidden ? 'block' : 'none';
+
+          toggleButton.textContent = isHidden
+            ? 'Close Correction'
+            : historyMode
+              ? 'Edit Classifications'
+              : 'Correct Classification';
+
+          return;
+        }
+
+        const button = event.target.closest(
+          'button[data-review-action]'
+        );
+
+        if (!button) return;
+
+        const id = Number(button.dataset.reviewId);
+        const decision = button.dataset.reviewAction;
+
+        if (!Number.isInteger(id) || id <= 0) return;
+
+        if (!['approved', 'rejected', 'corrected'].includes(decision)) {
+          return;
+        }
+
+        submitAllergenReview(id, decision);
+      }
+    );
+
+    document.getElementById('refreshAllergenQueue').addEventListener(
+      'click',
+      () => {
+        loadAllergenQueue(
+          document.getElementById('allergenReviewSearch').value
+        );
+      }
+    );
+
+    document.getElementById('allergenReviewSearch').addEventListener(
+      'input',
+      event => {
+        clearTimeout(allergenSearchTimeout);
+
+        allergenSearchTimeout = setTimeout(() => {
+          loadAllergenQueue(event.target.value);
+        }, 300);
+      }
+    );
+
+    // ============================================================
+    // PAGINATION DISPLAY
+    // ============================================================
+
+    function updateFoodPagination(pagination) {
+      const info = document.getElementById('foodPageInfo');
+      const previousButton = document.getElementById('foodPrevPage');
+      const nextButton = document.getElementById('foodNextPage');
+
+      currentPage = Number(pagination.page) || 1;
+      totalPages = Math.max(1, Number(pagination.totalPages) || 1);
+
+      info.textContent =
+        `Page ${currentPage} of ${totalPages} ` +
+        `(${Number(pagination.total) || 0} foods)`;
+
+      previousButton.disabled = currentPage <= 1;
+      nextButton.disabled = currentPage >= totalPages;
+    }
+
+    // ============================================================
+    // LOAD FOODS
+    // ============================================================
+
+    async function loadFoods(search = currentSearch) {
+      const tbody = document.getElementById('foodTableBody');
+
+      currentSearch = String(search || '').trim();
+
+      tbody.innerHTML =
+        '<tr><td colspan="10">Loading...</td></tr>';
+
+      try {
+        const params = new URLSearchParams({
+          page: String(currentPage),
+          limit: '50',
+          search: currentSearch
+        });
+
+        const response = await fetch(
+          `${API_BASE}/foods?${params.toString()}`,
+          {
+            method: 'GET',
+            headers: authHeaders()
+          }
+        );
+
+        const data = await readResponse(response);
+        const result = data.data || {};
+
+        const foods = Array.isArray(result.foods)
+          ? result.foods
+          : Array.isArray(result)
+            ? result
+            : [];
+
+        const pagination = result.pagination || {
+          page: currentPage,
+          limit: 50,
+          total: foods.length,
+          totalPages: 1
+        };
+
+        updateFoodPagination(pagination);
+
+        foodCache.clear();
+
+        if (!foods.length) {
+          tbody.innerHTML =
+            '<tr><td colspan="10">No foods found</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = foods.map(food => {
+          foodCache.set(String(food.id), food);
+
+          const tags = getFoodTags(food.allergen_tags);
+
+          const classifications = tags.filter(
+            tag => tag.toLowerCase() !== 'allergen_reviewed'
+          );
+
+          const reviewed = tags.some(
+            tag => tag.toLowerCase() === 'allergen_reviewed'
+          );
+
+          const allergenText = classifications.length
+            ? classifications.map(tag =>
+                tag.toLowerCase() === 'none'
+                  ? 'None identified'
+                  : escapeHtml(tag)
+              ).join(', ')
+            : 'Not classified';
+
+          const reviewStatus = reviewed
+            ? classifications.length
+              ? '<span class="food-status-reviewed">Reviewed</span>'
+              : '<span class="food-status-pending">Invalid review - missing classification</span>'
+            : '<span class="food-status-pending">Needs review</span>';
+
+          return `
+            <tr>
+              <td>${escapeHtml(food.id)}</td>
+              <td>${escapeHtml(food.name || '')}</td>
+              <td>${escapeHtml(food.brand || '-')}</td>
+              <td>${escapeHtml(food.calories ?? '-')}</td>
+              <td>${escapeHtml(food.protein_g ?? '-')}g</td>
+              <td>${escapeHtml(food.carbs_g ?? '-')}g</td>
+              <td>${escapeHtml(food.fat_g ?? '-')}g</td>
+              <td>${allergenText}</td>
+              <td>${reviewStatus}</td>
+              <td>
+                <button
+                  type="button"
+                  class="btn"
+                  onclick="editFoodById('${escapeHtml(food.id)}')"
+                >
+                  Edit
+                </button>
+
+                <button
+                  type="button"
+                  class="btn"
+                  onclick="deleteFood(${Number(food.id)})"
+                  style="margin-left:4px;color:#c62828;"
+                >
+                  Delete
+                </button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+
+      } catch (error) {
+        console.error('[Nutrition] Failed to load foods:', error);
+
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="10" style="color:#c62828;">
+              ${escapeHtml(error.message)}
+            </td>
+          </tr>
+        `;
+      }
+    }
+
+    // ============================================================
+    // PAGINATION BUTTONS
+    // ============================================================
+
+    document.getElementById('foodPrevPage').addEventListener('click', () => {
+      if (currentPage <= 1) return;
+
+      currentPage--;
+      loadFoods();
+    });
+
+    document.getElementById('foodNextPage').addEventListener('click', () => {
+      if (currentPage >= totalPages) return;
+
+      currentPage++;
+      loadFoods();
+    });
+
+    // ============================================================
+    // FOOD SEARCH
+    // ============================================================
+
+    document.getElementById('searchInput').addEventListener('input', event => {
+      clearTimeout(searchTimeout);
+
+      searchTimeout = setTimeout(() => {
+        currentSearch = event.target.value.trim();
+        currentPage = 1;
+        loadFoods(currentSearch);
+      }, 300);
+    });
+
+    // ============================================================
+    // RESET ADD FORM
+    // ============================================================
 
     function resetForm() {
       document.getElementById('foodForm').reset();
+
       document.getElementById('foodId').value = '';
-      document.getElementById('allergen_reviewed').checked = false;
+
       document.getElementById('formTitle').textContent = 'Add New Food';
       document.getElementById('submitBtn').textContent = 'Add Food';
       document.getElementById('cancelEditBtn').style.display = 'none';
+
       showMsg('');
     }
 
-    // ---- Load foods ----
-    async function loadFoods(search = '') {
-      const tbody = document.getElementById('foodTableBody');
-      tbody.innerHTML = '<tr><td colspan="10">Loading...</td></tr>';
-
-      try {
-        // FIXED: Changed API to API_BASE
-        const url = search
-          ? `${API_BASE}/foods?search=${encodeURIComponent(search)}`
-          : `${API_BASE}/foods`;
-
-        const res = await fetch(url, { headers: authHeaders() });
-        const data = await res.json();
-
-        if (!res.ok) throw new Error(data.message || 'Failed to load foods');
-
-        const foods = Array.isArray(data.data) ? data.data : (data.data?.foods || data.foods || (Array.isArray(data) ? data : []));
-
-        if (!foods.length) {
-          tbody.innerHTML = '<tr><td colspan="10">No foods found</td></tr>';
-          return;
-        }
-
-        tbody.innerHTML = foods.map(f => `
-          <tr>
-            <td>${f.id}</td>
-            <td>${f.name || ''}</td>
-            <td>${f.brand || '-'}</td>
-            <td>${f.calories ?? '-'}</td>
-            <td>${f.protein_g ?? '-'}g</td>
-            <td>${f.carbs_g ?? '-'}g</td>
-            <td>${f.fat_g ?? '-'}g</td>
-            <td>${(f.allergen_tags || []).filter(tag => String(tag).toLowerCase() !== 'allergen_reviewed').map(tag => String(tag).toLowerCase() === 'none' ? 'None identified' : tag).join(', ') || 'Not classified'}</td>
-            <td>${(f.allergen_tags || []).some(tag => String(tag).toLowerCase() === 'allergen_reviewed') ? ((f.allergen_tags || []).some(tag => String(tag).toLowerCase() !== 'allergen_reviewed') ? 'Reviewed' : 'Invalid review - missing classification') : 'Needs review'}</td>
-            <td>
-              <button class="btn" onclick='editFood(${JSON.stringify(f).replace(/'/g, "&apos;")})'>Edit</button>
-              <button class="btn" onclick="deleteFood(${f.id})" style="margin-left:4px;color:#c62828;">Delete</button>
-            </td>
-          </tr>
-        `).join('');
-      } catch (err) {
-        tbody.innerHTML = `<tr><td colspan="10" style="color:#c62828;">${err.message}</td></tr>`;
-      }
-    }
-
-    // ---- Add / Update ----
-    document.getElementById('foodForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      showMsg('');
-
-      const id = document.getElementById('foodId').value;
-      const payload = {
-        name: document.getElementById('name').value.trim(),
-        brand: document.getElementById('brand').value.trim() || null,
-        serving_size: document.getElementById('serving_size').value.trim() || null,
-        calories: Number(document.getElementById('calories').value),
-        protein_g: Number(document.getElementById('protein_g').value),
-        carbs_g: Number(document.getElementById('carbs_g').value),
-        fat_g: Number(document.getElementById('fat_g').value),
-        fiber_g: Number(document.getElementById('fiber_g').value) || 0,
-        allergen_tags: document.getElementById('allergen_tags').value
-          .split(',')
-          .map(s => s.trim())
-          .filter(Boolean)
-          .filter(tag => tag.toLowerCase() !== 'allergen_reviewed')
-      };
-      if (document.getElementById('allergen_reviewed').checked) {
-        if (payload.allergen_tags.length === 0) {
-          showMsg('Enter known allergens, or enter None if the food was reviewed and no relevant allergens were identified.', true);
-          return;
-        }
-
-        if (payload.allergen_tags.includes('none') && payload.allergen_tags.length > 1) {
-          showMsg('None cannot be combined with other allergen classifications.', true);
-          return;
-        }
-
-        if (!confirm(
-          'Confirm that you reviewed the food ingredients and allergen information, including relevant cross-contact information. Only confirm if this review was actually completed.'
-        )) {
-          return;
-        }
-
-        payload.allergen_tags.push('allergen_reviewed');
-      }
-
-      try {
-        // FIXED: Changed API to API_BASE
-        const url = id ? `${API_BASE}/foods/${id}` : `${API_BASE}/foods`;
-        const method = id ? 'PUT' : 'POST';
-
-        const res = await fetch(url, {
-          method,
-          headers: authHeaders(),
-          body: JSON.stringify(payload)
-        });
-
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.message || 'Request failed');
-
-        showMsg(id ? 'Food updated successfully' : 'Food added successfully');
-        resetForm();
-        loadFoods();
-      } catch (err) {
-        showMsg(err.message, true);
-      }
-    });
-
-    // ---- Edit ----
-    window.editFood = function (food) {
-  document.getElementById('edit_foodId').value = food.id;
-  document.getElementById('edit_name').value = food.name || '';
-  document.getElementById('edit_brand').value = food.brand || '';
-  document.getElementById('edit_serving_size').value = food.serving_size || '';
-
-  document.getElementById('edit_calories').value = food.calories ?? '';
-  document.getElementById('edit_protein_g').value = food.protein_g ?? '';
-  document.getElementById('edit_carbs_g').value = food.carbs_g ?? '';
-  document.getElementById('edit_fat_g').value = food.fat_g ?? '';
-  document.getElementById('edit_fiber_g').value = food.fiber_g ?? '';
-
-  document.getElementById('edit_allergen_tags').value =
-    (food.allergen_tags || [])
-      .filter(tag => String(tag).toLowerCase() !== 'allergen_reviewed')
-      .join(', ');
-
-  document.getElementById('edit_allergen_reviewed').checked =
-    (food.allergen_tags || []).some(
-      tag => String(tag).toLowerCase() === 'allergen_reviewed'
+    document.getElementById('cancelEditBtn').addEventListener(
+      'click',
+      resetForm
     );
 
-  document.getElementById('editFormMsg').textContent = '';
-  document.getElementById('foodEditModal').classList.add('active');
-  document.body.style.overflow = 'hidden';
-};
+    // ============================================================
+    // ADD FOOD
+    // ============================================================
 
-    document.getElementById('cancelEditBtn').addEventListener('click', resetForm);
+    document.getElementById('foodForm').addEventListener(
+      'submit',
+      async event => {
+        event.preventDefault();
 
-// ---- UPDATE FOOD FROM MODAL ----
-document.getElementById('foodEditForm').addEventListener('submit', async (e) => {
-  e.preventDefault();
+        showMsg('');
 
-  const id = document.getElementById('edit_foodId').value;
-  const msg = document.getElementById('editFormMsg');
-  const updateBtn = document.getElementById('updateFoodBtn');
+        try {
+          const payload = getFoodPayload('', true);
 
-  const payload = {
-    name: document.getElementById('edit_name').value.trim(),
-    brand: document.getElementById('edit_brand').value.trim() || null,
-    serving_size: document.getElementById('edit_serving_size').value.trim() || null,
-    calories: Number(document.getElementById('edit_calories').value),
-    protein_g: Number(document.getElementById('edit_protein_g').value),
-    carbs_g: Number(document.getElementById('edit_carbs_g').value),
-    fat_g: Number(document.getElementById('edit_fat_g').value),
-    fiber_g: Number(document.getElementById('edit_fiber_g').value) || 0,
-    allergen_tags: document.getElementById('edit_allergen_tags').value
-      .split(',')
-      .map(s => s.trim())
-      .filter(Boolean)
-      .filter(tag => tag.toLowerCase() !== 'allergen_reviewed')
-  };
+          const response = await fetch(`${API_BASE}/foods`, {
+            method: 'POST',
+            headers: authHeaders(),
+            body: JSON.stringify(payload)
+          });
 
-  if (document.getElementById('edit_allergen_reviewed').checked) {
-    if (payload.allergen_tags.length === 0) {
-      msg.style.color = '#c62828';
-      msg.textContent = 'Enter known allergens, or enter None if no relevant allergens were identified.';
-      return;
+          await readResponse(response);
+
+          showMsg('Food added successfully.');
+
+          resetForm();
+
+          currentPage = 1;
+          await loadFoods();
+
+          if (canReviewAllergens) {
+            await loadAllergenQueue(
+              document.getElementById('allergenReviewSearch').value
+            );
+          }
+
+        } catch (error) {
+          showMsg(error.message, true);
+        }
+      }
+    );
+
+    // ============================================================
+    // EDIT FOOD
+    // ============================================================
+
+    window.editFoodById = function (id) {
+      const food = foodCache.get(String(id));
+
+      if (!food) {
+        alert('Food record not found. Reload the food list and try again.');
+        return;
+      }
+
+      window.editFood(food);
+    };
+
+    window.editFood = function (food) {
+      document.getElementById('edit_foodId').value = food.id;
+
+      document.getElementById('edit_name').value = food.name || '';
+      document.getElementById('edit_brand').value = food.brand || '';
+      document.getElementById('edit_serving_size').value =
+        food.serving_size || '';
+
+      document.getElementById('edit_calories').value =
+        food.calories ?? '';
+
+      document.getElementById('edit_protein_g').value =
+        food.protein_g ?? '';
+
+      document.getElementById('edit_carbs_g').value =
+        food.carbs_g ?? '';
+
+      document.getElementById('edit_fat_g').value =
+        food.fat_g ?? '';
+
+      document.getElementById('edit_fiber_g').value =
+        food.fiber_g ?? '';
+
+      document.getElementById('editFormMsg').textContent = '';
+
+      document.getElementById('foodEditModal').classList.add('active');
+
+      document.body.style.overflow = 'hidden';
+    };
+
+    // ============================================================
+    // UPDATE FOOD FROM MODAL
+    // ============================================================
+
+    document.getElementById('foodEditForm').addEventListener(
+      'submit',
+      async event => {
+        event.preventDefault();
+
+        const id = document.getElementById('edit_foodId').value;
+        const message = document.getElementById('editFormMsg');
+        const updateButton = document.getElementById('updateFoodBtn');
+
+        message.textContent = '';
+
+        try {
+          // Intentionally excludes allergen_tags.
+          // Generic food editing cannot alter allergen classifications.
+          const payload = getFoodPayload('edit_', false);
+
+          updateButton.disabled = true;
+          updateButton.textContent = 'Updating...';
+
+          const response = await fetch(
+            `${API_BASE}/foods/${encodeURIComponent(id)}`,
+            {
+              method: 'PUT',
+              headers: authHeaders(),
+              body: JSON.stringify(payload)
+            }
+          );
+
+          await readResponse(response);
+
+          message.style.color = '#2e7d32';
+          message.textContent = 'Food updated successfully.';
+
+          const savedScrollPosition = window.scrollY;
+
+          await loadFoods(currentSearch);
+
+          window.scrollTo(0, savedScrollPosition);
+
+          setTimeout(closeFoodModal, 700);
+
+        } catch (error) {
+          message.style.color = '#c62828';
+          message.textContent = error.message;
+        } finally {
+          updateButton.disabled = false;
+          updateButton.textContent = 'Update Food';
+        }
+      }
+    );
+
+    // ============================================================
+    // CLOSE EDIT MODAL
+    // ============================================================
+
+    function closeFoodModal() {
+      document.getElementById('foodEditModal').classList.remove('active');
+
+      document.getElementById('foodEditForm').reset();
+
+      document.getElementById('editFormMsg').textContent = '';
+
+      document.body.style.overflow = '';
     }
 
-    if (
-      payload.allergen_tags.some(tag => tag.toLowerCase() === 'none') &&
-      payload.allergen_tags.length > 1
-    ) {
-      msg.style.color = '#c62828';
-      msg.textContent = 'None cannot be combined with other allergen classifications.';
-      return;
-    }
+    document.getElementById('closeFoodModal').addEventListener(
+      'click',
+      closeFoodModal
+    );
 
-    if (!confirm(
-      'Confirm that you reviewed the food ingredients and allergen information, including relevant cross-contact information.'
-    )) return;
+    document.getElementById('cancelFoodModal').addEventListener(
+      'click',
+      closeFoodModal
+    );
 
-    payload.allergen_tags.push('allergen_reviewed');
-  }
+    document.getElementById('foodEditModal').addEventListener(
+      'click',
+      event => {
+        if (event.target.id === 'foodEditModal') {
+          closeFoodModal();
+        }
+      }
+    );
 
-  try {
-    updateBtn.disabled = true;
-    updateBtn.textContent = 'Updating...';
-
-    const res = await fetch(`${API_BASE}/foods/${id}`, {
-      method: 'PUT',
-      headers: authHeaders(),
-      body: JSON.stringify(payload)
+    document.addEventListener('keydown', event => {
+      if (
+        event.key === 'Escape' &&
+        document.getElementById('foodEditModal').classList.contains('active')
+      ) {
+        closeFoodModal();
+      }
     });
 
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.message || 'Failed to update food');
+    // ============================================================
+    // DELETE FOOD
+    // ============================================================
 
-    msg.style.color = '#2e7d32';
-    msg.textContent = 'Food updated successfully!';
-
-    const savedScrollPosition = window.scrollY;
-    await loadFoods(document.getElementById('searchInput').value.trim());
-    window.scrollTo(0, savedScrollPosition);
-
-    setTimeout(closeFoodModal, 700);
-
-  } catch (err) {
-    msg.style.color = '#c62828';
-    msg.textContent = err.message;
-  } finally {
-    updateBtn.disabled = false;
-    updateBtn.textContent = 'Update Food';
-  }
-});
-
-// ---- CLOSE FOOD MODAL ----
-function closeFoodModal() {
-  document.getElementById('foodEditModal').classList.remove('active');
-  document.getElementById('foodEditForm').reset();
-  document.body.style.overflow = '';
-}
-
-document.getElementById('closeFoodModal').addEventListener('click', closeFoodModal);
-document.getElementById('cancelFoodModal').addEventListener('click', closeFoodModal);
-
-document.getElementById('foodEditModal').addEventListener('click', (e) => {
-  if (e.target.id === 'foodEditModal') closeFoodModal();
-});
-
-document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' &&
-      document.getElementById('foodEditModal').classList.contains('active')) {
-    closeFoodModal();
-  }
-});
-
-
-    // ---- Delete ----
     window.deleteFood = async function (id) {
       if (!confirm('Delete this food?')) return;
 
       try {
-        // FIXED: Changed API to API_BASE
-        const res = await fetch(`${API_BASE}/foods/${id}`, {
-          method: 'DELETE',
-          headers: authHeaders()
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.message || 'Delete failed');
-        loadFoods();
-      } catch (err) {
-        alert(err.message);
+        const response = await fetch(
+          `${API_BASE}/foods/${encodeURIComponent(id)}`,
+          {
+            method: 'DELETE',
+            headers: authHeaders()
+          }
+        );
+
+        await readResponse(response);
+
+        const currentRows = document.querySelectorAll(
+          '#foodTableBody tr'
+        ).length;
+
+        if (currentRows <= 1 && currentPage > 1) {
+          currentPage--;
+        }
+
+        await loadFoods(currentSearch);
+
+        if (canReviewAllergens) {
+          await loadAllergenQueue(
+            document.getElementById('allergenReviewSearch').value
+          );
+        }
+
+      } catch (error) {
+        alert(error.message);
       }
     };
 
-    // ---- Search ----
-    let searchTimeout;
-    document.getElementById('searchInput').addEventListener('input', (e) => {
-      clearTimeout(searchTimeout);
-      searchTimeout = setTimeout(() => loadFoods(e.target.value.trim()), 300);
-    });
+    // ============================================================
+    // INITIAL LOAD
+    // ============================================================
 
-    // ---- Init ----
     loadFoods();
-  </script>
+
+    if (canReviewAllergens) {
+      loadAllergenQueue();
+    }
+  
+const allergenQueueToggle = document.getElementById('toggleAllergenReviewQueue');
+const allergenQueueContent = document.getElementById('allergenReviewQueueContent');
+
+if (allergenQueueToggle && allergenQueueContent) {
+  allergenQueueToggle.addEventListener('click', () => {
+    const isExpanded = allergenQueueToggle.getAttribute('aria-expanded') === 'true';
+    allergenQueueToggle.setAttribute('aria-expanded', String(!isExpanded));
+    allergenQueueContent.style.display = isExpanded ? 'none' : '';
+    allergenQueueToggle.textContent = isExpanded ? 'Show Queue' : 'Hide Queue';
+  });
+}
+</script>
 </body>
 </html>
-
-
-
-

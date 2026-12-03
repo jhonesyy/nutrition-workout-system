@@ -344,6 +344,487 @@
         .summary-macro { padding: 9px; }
         .summary-value { font-size: 1.7rem; }
       }
+
+      /* ===== Redesign layer ===== */
+
+      .page-heading .page-kicker {
+        margin-bottom: 6px;
+      }
+
+      .section-heading {
+        flex-wrap: wrap;
+      }
+
+      .page-subtitle {
+        max-width: 62ch;
+      }
+
+      .nutrition-hero {
+        position: relative;
+        overflow: hidden;
+        background:
+          radial-gradient(circle at 92% -10%, rgba(182, 243, 107, 0.17), transparent 40%),
+          linear-gradient(145deg, #18251b, #121b15);
+        border-color: #354a34;
+      }
+
+      .hero-top {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 16px;
+      }
+
+      .hero-top h2 {
+        margin: 4px 0 6px;
+        font-size: clamp(1.15rem, 2vw, 1.35rem);
+      }
+
+      .hero-top .muted {
+        margin: 0;
+      }
+
+      .summary-value-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 8px 14px;
+        margin: 20px 0 2px;
+      }
+
+      .summary-value {
+        margin: 0;
+        font-size: clamp(2.2rem, 6vw, 3.1rem);
+        line-height: 1;
+      }
+
+      .summary-remaining {
+        display: inline-flex;
+        align-items: center;
+        padding: 5px 10px;
+        border: 1px solid rgba(182, 243, 107, 0.25);
+        border-radius: 999px;
+        background: var(--accent-soft);
+        color: var(--accent);
+        font-size: 0.76rem;
+        font-weight: 750;
+      }
+
+      .summary-remaining.over {
+        border-color: rgba(248, 113, 113, 0.35);
+        background: rgba(248, 113, 113, 0.1);
+        color: var(--danger);
+      }
+
+      .hero-progress {
+        height: 12px;
+        margin: 16px 0 10px;
+      }
+
+      .summary-goal-row {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 6px 14px;
+      }
+
+      .summary-macros {
+        margin-top: 20px;
+      }
+
+      .summary-macro {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+
+      .macro-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      .macro-target {
+        color: var(--muted);
+        font-size: 0.72rem;
+        font-weight: 650;
+        white-space: nowrap;
+      }
+
+      .macro-name {
+        color: var(--muted);
+        font-size: 0.75rem;
+      }
+
+      .feature-head {
+        display: flex;
+        align-items: center;
+        gap: 13px;
+        min-width: 0;
+      }
+
+      .feature-head .feature-icon {
+        flex: 0 0 auto;
+        margin: 0;
+      }
+
+      .feature-head h2 {
+        margin: 0 0 2px;
+      }
+
+      .feature-head .muted {
+        margin: 0;
+        line-height: 1.45;
+      }
+
+      .action-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+        margin-top: 14px;
+      }
+
+      .action-row .muted {
+        margin: 0;
+      }
+
+      .loading-panel {
+        display: flex;
+        align-items: center;
+        gap: 13px;
+        padding: 16px;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        background: rgba(8, 14, 10, 0.4);
+      }
+
+      .loading-panel strong {
+        display: block;
+        margin-bottom: 2px;
+      }
+
+      .loading-panel .muted {
+        margin: 0;
+      }
+
+      .spinner {
+        width: 22px;
+        height: 22px;
+        flex: 0 0 22px;
+        border: 2px solid rgba(182, 243, 107, 0.25);
+        border-top-color: var(--accent);
+        border-radius: 50%;
+        animation: spin 0.8s linear infinite;
+      }
+
+      @keyframes spin {
+        to { transform: rotate(360deg); }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .spinner { animation: none; }
+      }
+
+      .skeleton-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .skeleton {
+        min-height: 64px;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        background:
+          linear-gradient(100deg, rgba(255, 255, 255, 0.02) 30%, rgba(255, 255, 255, 0.07) 50%, rgba(255, 255, 255, 0.02) 70%),
+          #101713;
+        background-size: 200% 100%;
+        animation: shimmer 1.5s ease-in-out infinite;
+      }
+
+      @keyframes shimmer {
+        from { background-position: 200% 0; }
+        to { background-position: -200% 0; }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .skeleton { animation: none; }
+      }
+
+      .remaining-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        padding: 12px 14px;
+        margin-bottom: 4px;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        background: rgba(8, 14, 10, 0.38);
+      }
+
+      .remaining-bar > span:first-child {
+        margin-right: auto;
+        color: var(--muted);
+        font-size: 0.8rem;
+        font-weight: 650;
+      }
+
+      .macro-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+
+      .macro-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 4px 8px;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        background: rgba(8, 14, 10, 0.45);
+        color: var(--muted);
+        font-size: 0.72rem;
+        font-weight: 650;
+        white-space: nowrap;
+      }
+
+      .macro-chip b {
+        color: var(--text);
+        font-weight: 800;
+      }
+
+      .macro-chip.protein { border-color: rgba(66, 199, 122, 0.32); }
+      .macro-chip.carbs { border-color: rgba(233, 189, 85, 0.32); }
+      .macro-chip.fat { border-color: rgba(85, 168, 237, 0.32); }
+
+      .recommend-group {
+        margin-top: 20px;
+      }
+
+      .recommend-group:first-of-type {
+        margin-top: 14px;
+      }
+
+      .recommend-group-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 10px;
+      }
+
+      .meal-group-title {
+        margin: 0;
+        font-size: 1rem;
+        text-transform: capitalize;
+      }
+
+      .recommend-group-head .muted {
+        margin: 2px 0 0;
+      }
+
+      .food-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+        gap: 12px;
+      }
+
+      .food-card {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        min-width: 0;
+        padding: 14px;
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        background: #101713;
+        transition: border-color 0.2s ease, transform 0.2s ease;
+      }
+
+      .food-card:hover {
+        border-color: var(--border-light);
+        transform: translateY(-1px);
+      }
+
+      .food-card h4 {
+        margin: 0 0 2px;
+        font-size: 0.96rem;
+        overflow-wrap: anywhere;
+      }
+
+      .food-brand {
+        margin: 0;
+        color: var(--muted);
+        font-size: 0.75rem;
+        line-height: 1.4;
+      }
+
+      .food-kcal {
+        color: var(--accent);
+        font-size: 1.15rem;
+        font-weight: 850;
+        line-height: 1;
+      }
+
+      .food-kcal span {
+        color: var(--muted);
+        font-size: 0.72rem;
+        font-weight: 650;
+      }
+
+      .food-card .btn {
+        width: 100%;
+        margin-top: auto;
+      }
+
+      .btn-sm {
+        min-height: 36px;
+        padding: 7px 12px;
+        font-size: 0.8rem;
+      }
+
+      .meal-log-list {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .meal-log-item {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 13px;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        background: #101713;
+      }
+
+      .meal-log-main {
+        min-width: 0;
+      }
+
+      .meal-log-title {
+        margin-bottom: 4px;
+        font-weight: 700;
+        overflow-wrap: anywhere;
+      }
+
+      .meal-log-meta {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px 10px;
+        color: var(--muted);
+        font-size: 0.75rem;
+      }
+
+      .meal-badge {
+        display: inline-flex;
+        align-items: center;
+        padding: 3px 8px;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        background: rgba(8, 14, 10, 0.5);
+        color: var(--muted);
+        font-size: 0.7rem;
+        font-weight: 750;
+        text-transform: capitalize;
+      }
+
+      .meal-badge.ai {
+        border-color: rgba(167, 139, 250, 0.35);
+        background: rgba(167, 139, 250, 0.1);
+        color: var(--purple);
+      }
+
+      .meal-log-item .macro-chips {
+        margin-top: 8px;
+      }
+
+      .meal-log-item .btn {
+        flex: 0 0 auto;
+      }
+
+      /* AI meal plan summary */
+      .summary-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+        gap: 10px;
+        margin-top: 14px;
+      }
+
+      .summary-grid > div {
+        padding: 11px 12px;
+        border: 1px solid var(--border);
+        border-radius: 11px;
+        background: rgba(8, 14, 10, 0.45);
+      }
+
+      .summary-grid span {
+        display: block;
+        margin-bottom: 3px;
+        color: var(--muted);
+        font-size: 0.72rem;
+        font-weight: 650;
+      }
+
+      .summary-grid strong {
+        font-size: 0.98rem;
+      }
+
+      .meal-plan-summary {
+        padding: 18px;
+        background: #101713;
+      }
+
+      .meal-plan-summary h3 {
+        margin: 0;
+      }
+
+      .empty-state strong {
+        display: block;
+        margin-bottom: 6px;
+        color: var(--text);
+      }
+
+      .empty-state p {
+        margin: 6px 0 14px;
+      }
+
+      @media (max-width: 700px) {
+        .hero-top {
+          flex-direction: column;
+          gap: 8px;
+        }
+
+        .summary-value {
+          font-size: clamp(1.9rem, 9vw, 2.5rem);
+        }
+
+        .recommend-group-head {
+          flex-direction: column;
+          gap: 6px;
+        }
+      }
+
+      @media (max-width: 420px) {
+        .summary-macros {
+          grid-template-columns: 1fr;
+        }
+
+        .meal-log-item {
+          flex-direction: column;
+        }
+
+        .meal-log-item .btn {
+          width: 100%;
+        }
+      }
     </style>
     <link rel="stylesheet" href="https://unpkg.com/aos@2.3.4/dist/aos.css" />
 </head>
@@ -355,6 +836,7 @@
         <header class="page-heading">
           <div class="topbar">
             <div>
+              <div class="page-kicker">Fuel your progress</div>
               <h1>Nutrition</h1>
               <p class="page-subtitle">
                 Plan meals, track nutrients, and stay on target.
@@ -369,39 +851,55 @@
           <section class="nutrition-main">
 
             <!-- DAILY SUMMARY -->
-            <div class="card nutrition-card">
-              <div class="section-heading">
-                <h2>Today's Nutrition</h2>
-                <span class="section-tag">DAILY SUMMARY</span>
+            <div class="card nutrition-hero">
+              <div class="hero-top">
+                <div>
+                  <div class="page-kicker">Daily summary</div>
+                  <h2>Today's Nutrition</h2>
+                  <p id="summaryBox" class="muted">Loading today's intake…</p>
+                </div>
+                <span class="section-tag">TODAY</span>
               </div>
 
-              <p id="summaryBox" class="muted">Loading...</p>
+              <div class="summary-value-row">
+                <div class="summary-value" id="summaryCalories">0 kcal</div>
+                <span class="summary-remaining" id="summaryRemaining">— kcal remaining</span>
+              </div>
 
-              <div class="summary-value" id="summaryCalories">0 kcal</div>
-              <div class="summary-label">Calories consumed today</div>
-
-              <div class="progress" style="height:11px;margin-top:17px">
+              <div class="progress hero-progress">
                 <span id="calBar" style="width:0%"></span>
               </div>
 
-              <div class="summary-label" id="summaryGoal">
-                Daily calorie progress
+              <div class="summary-goal-row">
+                <span class="summary-label" id="summaryGoal">
+                  Daily calorie progress
+                </span>
+                <span class="summary-label" id="summaryPercent">0% of goal</span>
               </div>
 
               <div class="summary-macros">
                 <div class="summary-macro">
-                  <strong id="summaryProtein">0g</strong>
-                  <span>Protein</span>
+                  <div class="macro-head">
+                    <strong id="summaryProtein">0g</strong>
+                    <span class="macro-target" id="proteinTarget">of 0g</span>
+                  </div>
+                  <span class="macro-name">Protein</span>
                   <div class="macro-track"><span class="macro-fill protein-fill" id="proteinMacroBar"></span></div>
                 </div>
                 <div class="summary-macro">
-                  <strong id="summaryCarbs">0g</strong>
-                  <span>Carbs</span>
+                  <div class="macro-head">
+                    <strong id="summaryCarbs">0g</strong>
+                    <span class="macro-target" id="carbsTarget">of 0g</span>
+                  </div>
+                  <span class="macro-name">Carbs</span>
                   <div class="macro-track"><span class="macro-fill carbs-fill" id="carbsMacroBar"></span></div>
                 </div>
                 <div class="summary-macro">
-                  <strong id="summaryFat">0g</strong>
-                  <span>Fat</span>
+                  <div class="macro-head">
+                    <strong id="summaryFat">0g</strong>
+                    <span class="macro-target" id="fatTarget">of 0g</span>
+                  </div>
+                  <span class="macro-name">Fat</span>
                   <div class="macro-track"><span class="macro-fill fat-fill" id="fatMacroBar"></span></div>
                 </div>
               </div>
@@ -409,16 +907,18 @@
 
             <!-- AI MEAL PLAN -->
             <div class="card feature-card">
-              <div class="feature-icon">AI</div>
               <div class="section-heading">
-                <h2>AI Meal Planner</h2>
+                <div class="feature-head">
+                  <div class="feature-icon">AI</div>
+                  <div>
+                    <h2>AI Meal Planner</h2>
+                    <p class="muted">
+                      Generate a full-day plan from your profile, goals, and allergens.
+                    </p>
+                  </div>
+                </div>
                 <span class="section-tag">PERSONALIZED</span>
               </div>
-
-              <p class="muted">
-                Generate a full-day meal plan based on your profile,
-                nutrition goals, and allergens.
-              </p>
 
               <div class="meal-request-box">
                 <label for="mealRequest">Customize your meal plan <span class="muted">(optional)</span></label>
@@ -435,9 +935,12 @@
                 </div>
               </div>
 
-              <button class="btn" type="button" id="btnGenerateMealPlan">
-                Generate Meal Plan
-              </button>
+              <div class="action-row">
+                <button class="btn" type="button" id="btnGenerateMealPlan">
+                  Generate Meal Plan
+                </button>
+                <span class="muted">Your saved allergens and restrictions are always applied.</span>
+              </div>
 
               <div id="mealPlanResult" style="margin-top:16px"></div>
             </div>
@@ -445,19 +948,24 @@
             <!-- RECOMMENDED FOODS -->
             <div class="card">
               <div class="section-heading">
-                <h2>Recommended Foods</h2>
-                <span class="section-tag">FOR YOUR GOALS</span>
+                <div>
+                  <h2>Recommended Foods</h2>
+                  <p class="muted" style="margin:4px 0 0">
+                    Matched to your profile, remaining macros, and dietary restrictions.
+                  </p>
+                </div>
+                <button class="btn secondary btn-sm" type="button" id="btnRecommend">
+                  Refresh
+                </button>
               </div>
 
-              <p class="muted">
-                Food recommendations based on your profile and dietary restrictions.
-              </p>
-
-              <button class="btn secondary" type="button" id="btnRecommend">
-                Refresh Recommendations
-              </button>
-
-              <div id="recommendList" style="margin-top:15px"></div>
+              <div id="recommendList" style="margin-top:6px">
+                <div class="skeleton-stack" aria-hidden="true">
+                  <div class="skeleton"></div>
+                  <div class="skeleton"></div>
+                  <div class="skeleton"></div>
+                </div>
+              </div>
             </div>
 
           </section>
@@ -467,12 +975,13 @@
             <!-- LOG MEAL -->
             <div class="card">
               <div class="section-heading">
-                <h2>Log a Meal</h2>
+                <div>
+                  <h2>Log a Meal</h2>
+                  <p class="muted" style="margin:4px 0 0">
+                    Add a catalog food to today's nutrition record.
+                  </p>
+                </div>
               </div>
-
-              <p class="muted">
-                Add food from the catalog to your daily nutrition record.
-              </p>
 
               <form id="logForm">
                 <label for="food_id">Food ID</label>
@@ -481,7 +990,7 @@
                   id="food_id"
                   required
                   min="1"
-                  placeholder="Enter food ID"
+                  placeholder="Enter a food ID"
                 />
 
                 <div class="meal-form-grid">
@@ -508,6 +1017,10 @@
                   </div>
                 </div>
 
+                <p class="muted" style="margin:-2px 0 12px">
+                  Tip: choose a recommended food below to fill this automatically.
+                </p>
+
                 <button class="btn" type="submit" style="width:100%">
                   Log Meal
                 </button>
@@ -519,25 +1032,19 @@
             <!-- TODAY'S MEAL LOGS -->
             <div class="card">
               <div class="section-heading">
-                <h2>Today's Meal Logs</h2>
+                <div>
+                  <h2>Today's Meal Logs</h2>
+                  <p class="muted" style="margin:4px 0 0">
+                    Everything you've logged today.
+                  </p>
+                </div>
               </div>
 
-              <div class="table-wrap">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Meal</th>
-                      <th>Food</th>
-                      <th>kcal</th>
-                      <th></th>
-                    </tr>
-                  </thead>
-                  <tbody id="mealsBody">
-                    <tr>
-                      <td colspan="4" class="empty-state">Loading...</td>
-                    </tr>
-                  </tbody>
-                </table>
+              <div id="mealsBody" class="meal-log-list">
+                <div class="skeleton-stack" aria-hidden="true">
+                  <div class="skeleton"></div>
+                  <div class="skeleton"></div>
+                </div>
               </div>
             </div>
 
@@ -554,6 +1061,34 @@
         bootShell('nutrition.html');
 
         const $ = (id) => document.getElementById(id);
+
+        const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({
+          '&': '&amp;',
+          '<': '&lt;',
+          '>': '&gt;',
+          '"': '&quot;',
+          "'": '&#39;'
+        })[char]);
+
+        const formatMealType = (value) => String(value || 'Meal')
+          .replace(/_/g, ' ')
+          .replace(/\b\w/g, char => char.toUpperCase());
+
+        const macroChips = (item) => {
+          const chips = [];
+
+          if (item.protein_g != null) {
+            chips.push(`<span class="macro-chip protein">P <b>${Math.round(Number(item.protein_g) || 0)}g</b></span>`);
+          }
+          if (item.carbs_g != null) {
+            chips.push(`<span class="macro-chip carbs">C <b>${Math.round(Number(item.carbs_g) || 0)}g</b></span>`);
+          }
+          if (item.fat_g != null) {
+            chips.push(`<span class="macro-chip fat">F <b>${Math.round(Number(item.fat_g) || 0)}g</b></span>`);
+          }
+
+          return chips.length ? `<div class="macro-chips">${chips.join('')}</div>` : '';
+        };
 
         const mealRequestInput = $('mealRequest');
         const mealRequestCount = $('mealRequestCount');
@@ -626,6 +1161,26 @@
             setText('summaryProtein', `${Math.round(p)}g`);
             setText('summaryCarbs', `${Math.round(cb)}g`);
 
+            const remainingCalories = Math.round(target - cal);
+            const remainingElement = $('summaryRemaining');
+
+            if (remainingElement) {
+              remainingElement.textContent = remainingCalories >= 0
+                ? `${remainingCalories.toLocaleString()} kcal remaining`
+                : `${Math.abs(remainingCalories).toLocaleString()} kcal over target`;
+              remainingElement.classList.toggle('over', remainingCalories < 0);
+            }
+
+            const caloriePercentage = Math.min(
+              100,
+              Math.round((cal / target) * 100)
+            );
+
+            setText('summaryPercent', `${caloriePercentage}% of goal`);
+            setText('proteinTarget', `of ${Math.round(Number(t.protein_g) || 0)}g`);
+            setText('carbsTarget', `of ${Math.round(Number(t.carbs_g) || 0)}g`);
+            setText('fatTarget', `of ${Math.round(Number(t.fat_g) || 0)}g`);
+
             // Animate the relative share of consumed macronutrients.
             const macroTotal = p + cb + f;
             const macroBars = [
@@ -659,8 +1214,7 @@
             });
             setText('summaryFat', `${Math.round(f)}g`);
 
-            const caloriePercentage = Math.min(100, Math.round((cal / target) * 100));
-            const calorieBar = calBar;
+            const calorieBar = $('calBar');
 
             if (calorieBar) {
               const reducedMotion = window.matchMedia &&
@@ -698,25 +1252,47 @@
               : (data.meals || data.logs || []);
 
             if (!rows.length) {
-              body.innerHTML =
-                '<tr><td colspan="4" class="empty-state">No meals logged today</td></tr>';
+              body.innerHTML = `
+                <div class="empty-state">
+                  <strong>No meals logged today</strong>
+                  <p>Log a food from the catalog or generate an AI meal plan to get started.</p>
+                </div>
+              `;
               return;
             }
 
-            body.innerHTML = rows.map(m => `
-              <tr>
-                <td>${m.meal_type || '—'}</td>
-                <td>${m.food_name || ('#' + (m.food_id || ''))}</td>
-                <td>${m.calories ?? '—'}</td>
-                <td>
+            body.innerHTML = rows.map(m => {
+              const calories = m.calories == null
+                ? '—'
+                : `${Math.round(Number(m.calories))} kcal`;
+              const quantity = Number(m.quantity);
+
+              return `
+                <article class="meal-log-item">
+                  <div class="meal-log-main">
+                    <div class="meal-log-title">
+                      ${esc(m.food_name || ('Food #' + (m.food_id || '')))}
+                    </div>
+                    <div class="meal-log-meta">
+                      <span class="meal-badge">${esc(formatMealType(m.meal_type))}</span>
+                      <span>${esc(calories)}</span>
+                      ${Number.isFinite(quantity) && quantity !== 1
+                        ? `<span>${quantity} servings</span>`
+                        : ''}
+                      ${m.source === 'ai_generated'
+                        ? '<span class="meal-badge ai">AI plan</span>'
+                        : ''}
+                    </div>
+                    ${macroChips(m)}
+                  </div>
                   <button
-                    class="btn secondary"
-                    data-id="${m.id}"
+                    class="btn secondary btn-sm"
+                    data-id="${esc(m.id)}"
                     type="button"
-                  >Delete</button>
-                </td>
-              </tr>
-            `).join('');
+                  >Remove</button>
+                </article>
+              `;
+            }).join('');
 
             body.querySelectorAll('button[data-id]').forEach(btn => {
               btn.onclick = async () => {
@@ -732,14 +1308,24 @@
             });
 
           } catch (e) {
-            body.innerHTML =
-              `<tr><td colspan="4" class="empty-state">${e.message}</td></tr>`;
+            body.innerHTML = `
+              <div class="empty-state">
+                <strong>Could not load today's meals</strong>
+                <p>${esc(e.message)}</p>
+              </div>
+            `;
           }
         }
 
         async function loadRecommend() {
           const box = $('recommendList');
-          box.innerHTML = '<p class="muted">Loading recommendations...</p>';
+          box.innerHTML = `
+            <div class="skeleton-stack" aria-hidden="true">
+              <div class="skeleton"></div>
+              <div class="skeleton"></div>
+              <div class="skeleton"></div>
+            </div>
+          `;
 
           try {
             const response = await apiGet('/meals/recommend');
@@ -751,59 +1337,68 @@
             const rem = data.remaining_macros || {};
 
             if (!groups.length) {
-              box.innerHTML =
-                `<div class="empty-state">
-  <strong>Complete your profile to get food recommendations</strong>
-  <p>NutriFit needs your profile information and nutrition goals to recommend foods that match your needs and dietary restrictions.</p>
-  <a class="btn" href="profile.html">Complete your profile &rarr;</a>
-</div>`;
+              box.innerHTML = `
+                <div class="empty-state">
+                  <strong>Complete your profile to get food recommendations</strong>
+                  <p>NutriFit needs your profile information and nutrition goals to recommend foods that match your needs and dietary restrictions.</p>
+                  <a class="btn" href="profile.html">Complete your profile &rarr;</a>
+                </div>
+              `;
               return;
             }
 
             let html = `
-              <p class="muted" style="margin-bottom:10px">
-                Remaining:
-                <strong>${Math.round(rem.calories ?? 0)}</strong> kcal ·
-                P ${Math.round(rem.protein_g ?? 0)}g ·
-                C ${Math.round(rem.carbs_g ?? 0)}g ·
-                F ${Math.round(rem.fat_g ?? 0)}g
-              </p>
+              <div class="remaining-bar">
+                <span>Remaining today</span>
+                <span class="macro-chip">${Math.round(Number(rem.calories) || 0)} kcal</span>
+                <span class="macro-chip protein">P <b>${Math.round(Number(rem.protein_g) || 0)}g</b></span>
+                <span class="macro-chip carbs">C <b>${Math.round(Number(rem.carbs_g) || 0)}g</b></span>
+                <span class="macro-chip fat">F <b>${Math.round(Number(rem.fat_g) || 0)}g</b></span>
+              </div>
             `;
 
-            groups.forEach(g => {
-              const foods = Array.isArray(g.foods) ? g.foods : [];
+            groups.forEach(group => {
+              const foods = Array.isArray(group.foods) ? group.foods : [];
 
               html += `
-                <div style="margin:18px 0 8px">
-                  <strong style="text-transform:capitalize">${g.meal_type}</strong>
-                  <span class="muted"> — ${g.reason || ''}</span>
-                </div>
-              `;
-
-              if (!foods.length) {
-                html += '<p class="muted">No matching foods.</p>';
-                return;
-              }
-
-              html += foods.map(f => `
-                <div class="recommend-item">
-                  <strong>${f.name || 'Unknown'}</strong>
-                  <span class="muted"> · ID ${f.id ?? '—'}</span>
-
-                  <div class="muted">
-                    ${f.calories ?? '—'} kcal ·
-                    P ${f.protein_g ?? '—'}g ·
-                    C ${f.carbs_g ?? '—'}g ·
-                    F ${f.fat_g ?? '—'}g
+                <section class="recommend-group">
+                  <div class="recommend-group-head">
+                    <div>
+                      <h3 class="meal-group-title">${esc(group.meal_type || 'Meal')}</h3>
+                      <p class="muted">${esc(group.reason || '')}</p>
+                    </div>
+                    <span class="section-tag">${foods.length} options</span>
                   </div>
 
-                  <button
-                    class="btn secondary"
-                    type="button"
-                    data-fid="${f.id}"
-                  >Use This Food</button>
-                </div>
-              `).join('');
+                  ${foods.length
+                    ? `<div class="food-grid">${foods.map(food => `
+                        <article class="food-card">
+                          <div>
+                            <h4>${esc(food.name || 'Unknown food')}</h4>
+                            <p class="food-brand">
+                              ${esc(food.brand || 'NutriFit catalog')}
+                              ${food.serving_size ? ` · ${esc(food.serving_size)}` : ''}
+                            </p>
+                          </div>
+
+                          <div class="food-kcal">
+                            ${food.calories == null ? '—' : Math.round(Number(food.calories))}
+                            <span>kcal</span>
+                          </div>
+
+                          ${macroChips(food)}
+
+                          <button
+                            class="btn secondary btn-sm"
+                            type="button"
+                            data-fid="${esc(food.id)}"
+                          >Use this food</button>
+                        </article>
+                      `).join('')}</div>`
+                    : `<div class="empty-state"><p>No matching foods for this meal.</p></div>`
+                  }
+                </section>
+              `;
             });
 
             box.innerHTML = html;
@@ -812,12 +1407,21 @@
               btn.onclick = () => {
                 $('food_id').value = btn.dataset.fid;
                 $('food_id').focus();
+                $('food_id').scrollIntoView({
+                  behavior: 'smooth',
+                  block: 'center'
+                });
               };
             });
 
           } catch (e) {
             console.error('Recommend error:', e);
-            box.innerHTML = `<p class="msg err">${e.message}</p>`;
+            box.innerHTML = `
+              <div class="empty-state">
+                <strong>Recommendations unavailable</strong>
+                <p>${esc(e.message)}</p>
+              </div>
+            `;
           }
         }
 
@@ -910,7 +1514,15 @@
     Snacks: 'images/meals/fallback/lunch.jpg'
   };
 
-  box.innerHTML = '<p class="muted">Generating your meal plan...</p>';
+  box.innerHTML = `
+    <div class="loading-panel">
+      <span class="spinner" aria-hidden="true"></span>
+      <div>
+        <strong>Building your meal plan…</strong>
+        <p class="muted">Personalizing meals, portions, and macros for your day.</p>
+      </div>
+    </div>
+  `;
   btn.disabled = true;
   lastAIPlan = null;
 

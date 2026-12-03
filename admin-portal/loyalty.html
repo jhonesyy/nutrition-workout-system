@@ -1,5 +1,6 @@
 ﻿<!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -7,6 +8,7 @@
   <link rel="stylesheet" href="style.css" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
+
 <body>
   <div class="admin-layout">
     <aside class="sidebar">
@@ -78,7 +80,42 @@
             </tr>
           </thead>
           <tbody id="rewardsBody">
-            <tr><td colspan="6">Loading...</td></tr>
+            <tr>
+              <td colspan="6">Loading...</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="content-card">
+        <h2>Weekly Challenge Verification</h2>
+        <p style="margin-bottom:12px;font-size:14px;color:#555;">
+          Review the workout days recorded for each member. Points are only
+          awarded after staff verify the completed challenge.
+        </p>
+
+        <div class="form-row">
+          <input type="date" id="challengeWeek" aria-label="Week starting date" />
+          <button class="btn btn-dark" id="loadChallengesBtn">Load Week</button>
+          <button class="btn" id="currentChallengesBtn">Current Week</button>
+        </div>
+        <p id="challengeMsg" style="margin-top:10px;font-size:13px;"></p>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Member</th>
+              <th>Challenge</th>
+              <th>Workout Days</th>
+              <th>Reward</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="challengeBody">
+            <tr>
+              <td colspan="6">Loading...</td>
+            </tr>
           </tbody>
         </table>
       </section>
@@ -95,7 +132,9 @@
             </tr>
           </thead>
           <tbody id="txTableBody">
-            <tr><td colspan="4">Loading...</td></tr>
+            <tr>
+              <td colspan="4">Loading...</td>
+            </tr>
           </tbody>
         </table>
       </section>
@@ -105,8 +144,8 @@
   <script>
     // SMART API SWITCHING
     const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-    const API_BASE = isLocalhost 
-      ? 'http://localhost:5000/api' 
+    const API_BASE = isLocalhost
+      ? 'http://localhost:5000/api'
       : 'https://nutrition-workout-system.onrender.com/api';
 
     const token = localStorage.getItem('token');
@@ -130,47 +169,220 @@
 
     let lastQrToken = null;
     let rewardsCache = [];
+    const challengeTitles = new Map();
+
+    function escapeHtml(value) {
+      return String(value ?? '').replace(/[&<>"']/g, char => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+      }[char]));
+    }
+
+    async function loadWeeklyChallenges() {
+      const weekInput = document.getElementById('challengeWeek').value;
+      const msg = document.getElementById('challengeMsg');
+      const tbody = document.getElementById('challengeBody');
+      const query = weekInput
+        ? `?week_start=${encodeURIComponent(weekInput)}`
+        : '';
+
+      msg.style.color = '#555';
+      msg.textContent = 'Loading challenges...';
+
+      try {
+        const res = await fetch(
+          API_BASE + '/workouts/admin/weekly-challenges' + query,
+          { headers: authHeaders() }
+        );
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || 'Failed to load challenges');
+
+        const payload = data.data || data;
+        const list = Array.isArray(payload.challenges) ? payload.challenges : [];
+
+        msg.textContent = payload.week_start
+          ? `Week: ${payload.week_start} to ${payload.week_end}`
+          : '';
+
+        challengeTitles.clear();
+
+        if (!list.length) {
+          tbody.innerHTML = '<tr><td colspan="6">No challenges for this week.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = list.map(challenge => {
+          challengeTitles.set(Number(challenge.id), challenge.title || 'Weekly challenge');
+
+          const awarded =
+            challenge.points_awarded === true ||
+            challenge.status === 'completed';
+          const ready =
+            !awarded &&
+            ['active', 'expired'].includes(challenge.status) &&
+            (challenge.ready_for_verification === true ||
+              Number(challenge.workout_days || 0) >=
+              Number(challenge.target_workout_days || 0));
+
+          let status = '<span class="badge">In progress</span>';
+
+          if (awarded) {
+            status = '<span class="badge success">Awarded</span>';
+          } else if (ready) {
+            status = '<span class="badge success">Ready to verify</span>';
+          } else if (challenge.status === 'expired') {
+            status = '<span class="badge">Expired</span>';
+          }
+
+          return `
+            <tr>
+              <td>
+                <strong>${escapeHtml(challenge.full_name || challenge.email || 'Member')}</strong>
+                <div style="font-size:12px;color:#777;">${escapeHtml(challenge.email || '')}</div>
+              </td>
+              <td>
+                ${escapeHtml(challenge.title)}
+                <div style="font-size:12px;color:#777;">${escapeHtml(challenge.difficulty || '')}</div>
+              </td>
+              <td>
+                ${Number(challenge.workout_days || 0)} / ${Number(challenge.target_workout_days || 0)}
+                <div style="font-size:12px;color:#777;">saved progress: ${Number(challenge.current_progress || 0)}</div>
+              </td>
+              <td>${Number(challenge.reward_points || 0)} pts</td>
+              <td>${status}</td>
+              <td>
+                ${ready
+              ? `<button class="btn btn-dark" onclick="verifyWeeklyChallenge(${Number(challenge.id)})">Verify &amp; award</button>`
+              : '-'}
+              </td>
+            </tr>
+          `;
+        }).join('');
+      } catch (err) {
+        msg.style.color = '#c62828';
+        msg.textContent = err.message;
+        tbody.innerHTML = `<tr><td colspan="6" style="color:#c62828;">${escapeHtml(err.message)}</td></tr>`;
+      }
+    }
+
+    window.verifyWeeklyChallenge = async function (id) {
+      const title = challengeTitles.get(Number(id)) || 'this weekly challenge';
+
+      if (!confirm(`Verify "${title}" and award its loyalty points?`)) return;
+
+      const msg = document.getElementById('challengeMsg');
+
+      try {
+        const res = await fetch(
+          `${API_BASE}/workouts/admin/weekly-challenges/${Number(id)}/verify`,
+          {
+            method: 'POST',
+            headers: authHeaders(),
+            body: JSON.stringify({})
+          }
+        );
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || 'Verification failed');
+
+        msg.style.color = '#2e7d32';
+        msg.textContent = data.message || 'Challenge verified and points awarded';
+        loadWeeklyChallenges();
+      } catch (err) {
+        msg.style.color = '#c62828';
+        msg.textContent = err.message;
+      }
+    };
+
 
     async function loadRewards() {
       const select = document.getElementById('rewardSelect');
       const tbody = document.getElementById('rewardsBody');
 
       try {
-        const res = await fetch(API_BASE + '/gym/rewards', { headers: authHeaders() });
+        const res = await fetch(API_BASE + '/gym/rewards', {
+          headers: authHeaders()
+        });
+
         const data = await res.json();
-        if (!res.ok) throw new Error(data.message || 'Failed to load rewards');
 
-        const list = data.rewards || data || [];
+        if (!res.ok) {
+          throw new Error(data.message || 'Failed to load rewards');
+        }
+
+        const list = data.rewards || data.data?.rewards || [];
+
+        if (!Array.isArray(list)) {
+          throw new Error('Invalid rewards response from server');
+        }
+
         rewardsCache = list;
-        const active = list.filter(r => r.is_active !== false);
 
-        if (!active.length) {
-          select.innerHTML = '<option value="">No active rewards â€” add some in Gym Settings</option>';
+        const isActive = reward =>
+          reward.is_active === true ||
+          reward.is_active === 1 ||
+          String(reward.is_active).toLowerCase() === 'true';
+
+        const activeRewards = list.filter(isActive);
+
+        if (!activeRewards.length) {
+          select.innerHTML =
+            '<option value="">No active rewards available</option>';
         } else {
-          select.innerHTML = '<option value="">Select a reward...</option>' +
-            active.map(r => `<option value="${r.id}">${r.name} (${r.points_required} pts)</option>`).join('');
+          select.innerHTML =
+            '<option value="">Select a reward...</option>' +
+            activeRewards.map(reward => `
+          <option value="${Number(reward.id)}">
+            ${escapeHtml(reward.name)} — ${Number(reward.points_required)} pts
+          </option>
+        `).join('');
         }
 
         if (!list.length) {
-          tbody.innerHTML = '<tr><td colspan="6">No rewards yet. Add them in Gym Settings.</td></tr>';
+          tbody.innerHTML =
+            '<tr><td colspan="6">No rewards available</td></tr>';
           return;
         }
 
-        tbody.innerHTML = list.map(r => `
-          <tr>
-            <td>${r.id}</td>
-            <td>${r.name}</td>
-            <td>${r.points_required}</td>
-            <td>${r.description || '-'}</td>
-            <td><span class="badge ${r.is_active ? 'success' : ''}">${r.is_active ? 'Active' : 'Inactive'}</span></td>
-            <td>${r.is_active ? `<button class="btn btn-dark" onclick="quickGenerate(${r.id})">Generate QR</button>` : '-'}</td>
-          </tr>
-        `).join('');
+        tbody.innerHTML = list.map(reward => {
+          const active = isActive(reward);
+
+          return `
+        <tr>
+          <td>${Number(reward.id)}</td>
+          <td>${escapeHtml(reward.name)}</td>
+          <td>${Number(reward.points_required)} pts</td>
+          <td>${escapeHtml(reward.description || '-')}</td>
+          <td>
+            <span class="badge">
+              ${active ? 'Active' : 'Inactive'}
+            </span>
+          </td>
+          <td>
+            ${active
+              ? `<button class="btn btn-dark" onclick="quickGenerate(${Number(reward.id)})">Generate QR</button>`
+              : '-'}
+          </td>
+        </tr>
+      `;
+        }).join('');
+
       } catch (err) {
-        select.innerHTML = '<option value="">Failed to load rewards</option>';
-        tbody.innerHTML = `<tr><td colspan="6" style="color:#c62828;">${err.message}</td></tr>`;
+        select.innerHTML =
+          '<option value="">Failed to load rewards</option>';
+
+        tbody.innerHTML = `
+      <tr>
+        <td colspan="6" style="color:#c62828;">
+          ${escapeHtml(err.message)}
+        </td>
+      </tr>
+    `;
       }
     }
+
 
     function showQr(result, reward) {
       const box = document.getElementById('qrResult');
@@ -269,9 +481,17 @@
       }
     }
 
+    document.getElementById('loadChallengesBtn').addEventListener('click', loadWeeklyChallenges);
+
+    document.getElementById('currentChallengesBtn').addEventListener('click', () => {
+      document.getElementById('challengeWeek').value = '';
+      loadWeeklyChallenges();
+    });
+
     loadRewards();
     loadRedemptions();
+    loadWeeklyChallenges();
   </script>
 </body>
-</html>
 
+</html>

@@ -8,13 +8,557 @@
     <title>Workouts | NutriFit</title>
     <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="https://unpkg.com/aos@2.3.4/dist/aos.css" />
+  <style>
+    /* ===== Workouts page ===== */
+
+    .page-head {
+      margin-bottom: 20px;
+    }
+
+    .page-head h1 {
+      margin: 4px 0 6px;
+    }
+
+    .page-head .muted {
+      margin: 0;
+      max-width: 62ch;
+    }
+
+    .hero-panel {
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px 16px;
+      margin-top: 18px;
+    }
+
+    .hero-actions .msg {
+      margin: 0;
+    }
+
+    .quick-stats {
+      margin: 18px 0;
+    }
+
+    .stat-card {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      justify-content: center;
+    }
+
+    .stat-card .stat-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+    }
+
+    .stat-card .stat-value {
+      margin: 2px 0;
+    }
+
+    .stat-card .small {
+      margin: 0;
+    }
+
+    .plan-header,
+    .history-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px 16px;
+      margin-bottom: 18px;
+    }
+
+    .plan-header h2,
+    .history-header h2 {
+      margin: 0 0 4px;
+    }
+
+    .plan-header .muted,
+    .history-header .muted {
+      margin: 0;
+    }
+
+    .plan-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .day-card {
+      padding: 18px;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      background:
+        radial-gradient(circle at 100% 0%, rgba(182, 243, 107, 0.06), transparent 34%),
+        #101713;
+      transition: border-color 0.2s ease;
+    }
+
+    .day-card:hover {
+      border-color: var(--border-light);
+    }
+
+    .day-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .day-title-group {
+      min-width: 0;
+    }
+
+    .day-title {
+      margin: 0 0 3px;
+      font-size: 1.08rem;
+      line-height: 1.3;
+    }
+
+    .day-focus {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.83rem;
+    }
+
+    .day-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin: 12px 0 2px;
+    }
+
+    .meta-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 9px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: rgba(8, 14, 10, 0.5);
+      color: var(--muted);
+      font-size: 0.72rem;
+      font-weight: 650;
+      white-space: nowrap;
+    }
+
+    .meta-chip b {
+      color: var(--text);
+      font-weight: 800;
+    }
+
+    .day-section-label {
+      margin: 18px 0 9px;
+      color: var(--muted);
+      font-size: 0.72rem;
+      font-weight: 750;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .exercise-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .exercise {
+      padding: 13px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: rgba(8, 14, 10, 0.38);
+    }
+
+    .exercise-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .exercise-title {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .exercise-index {
+      flex: 0 0 24px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 0.74rem;
+      font-weight: 850;
+    }
+
+    .exercise-name {
+      display: block;
+      font-size: 0.93rem;
+      line-height: 1.35;
+      overflow-wrap: anywhere;
+    }
+
+    .exercise-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 6px;
+    }
+
+    .exercise-tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 7px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      color: var(--muted);
+      font-size: 0.68rem;
+      font-weight: 650;
+      text-transform: capitalize;
+    }
+
+    .exercise-dose {
+      flex: 0 0 auto;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 2px;
+      text-align: right;
+    }
+
+    .exercise-dose strong {
+      color: var(--accent);
+      font-size: 0.92rem;
+      font-weight: 850;
+      white-space: nowrap;
+    }
+
+    .exercise-dose span {
+      color: var(--muted);
+      font-size: 0.7rem;
+      white-space: nowrap;
+    }
+
+    .exercise-cues {
+      margin-top: 10px;
+      border-top: 1px solid var(--border);
+      padding-top: 9px;
+    }
+
+    .exercise-cues summary {
+      cursor: pointer;
+      color: var(--muted);
+      font-size: 0.76rem;
+      font-weight: 700;
+      list-style: none;
+    }
+
+    .exercise-cues summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .exercise-cues summary::before {
+      content: "+";
+      display: inline-block;
+      width: 14px;
+      color: var(--accent);
+      font-weight: 850;
+    }
+
+    .exercise-cues[open] summary::before {
+      content: "–";
+    }
+
+    .exercise-cues p {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 0.8rem;
+      line-height: 1.55;
+    }
+
+    .cue-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      margin: 8px 0 0;
+      padding-left: 18px;
+      color: var(--muted);
+      font-size: 0.8rem;
+      line-height: 1.55;
+    }
+
+    .cue-list li::marker {
+      color: var(--accent);
+      font-weight: 750;
+    }
+
+    .exercise-video {
+      display: inline-block;
+      margin-top: 8px;
+      color: var(--accent);
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    .exercise-video:hover {
+      text-decoration: underline;
+    }
+
+    .day-supplement {
+      margin-top: 12px;
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+      padding: 10px 13px;
+    }
+
+    .day-supplement summary {
+      cursor: pointer;
+      color: var(--muted);
+      font-size: 0.76rem;
+      font-weight: 700;
+      list-style: none;
+    }
+
+    .day-supplement summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .day-supplement summary::before {
+      content: "+";
+      display: inline-block;
+      width: 14px;
+      color: var(--accent);
+      font-weight: 850;
+    }
+
+    .day-supplement[open] summary::before {
+      content: "–";
+    }
+
+    .routine-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px;
+      margin-top: 12px;
+    }
+
+    .routine-block h4 {
+      margin: 0 0 7px;
+      font-size: 0.76rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .routine-block ul {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .routine-block li {
+      display: flex;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 0.78rem;
+      line-height: 1.45;
+    }
+
+    .routine-block li .routine-duration {
+      flex: 0 0 auto;
+      color: var(--accent);
+      font-weight: 750;
+      font-size: 0.72rem;
+    }
+
+    .routine-note {
+      display: block;
+      margin-top: 2px;
+      color: var(--muted);
+      font-size: 0.72rem;
+      opacity: 0.85;
+    }
+
+    .plan-note {
+      margin: 12px 0 0;
+      padding: 10px 12px;
+      border-left: 3px solid var(--accent);
+      border-radius: 0 8px 8px 0;
+      background: var(--accent-soft);
+      color: var(--muted);
+      font-size: 0.78rem;
+      line-height: 1.5;
+    }
+
+    .day-actions {
+      margin-top: 14px;
+    }
+
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .history-item {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 13px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: rgba(8, 14, 10, 0.38);
+    }
+
+    .history-main {
+      min-width: 0;
+    }
+
+    .history-main strong {
+      display: block;
+      font-size: 0.93rem;
+      overflow-wrap: anywhere;
+    }
+
+    .history-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px 10px;
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 0.75rem;
+    }
+
+    .history-notes {
+      margin: 7px 0 0;
+      color: var(--muted);
+      font-size: 0.76rem;
+      line-height: 1.5;
+    }
+
+    .history-item .pill {
+      flex: 0 0 auto;
+    }
+
+    .skeleton-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .skeleton {
+      min-height: 68px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background:
+        linear-gradient(100deg, rgba(255, 255, 255, 0.02) 30%, rgba(255, 255, 255, 0.07) 50%, rgba(255, 255, 255, 0.02) 70%),
+        #101713;
+      background-size: 200% 100%;
+      animation: shimmer 1.5s ease-in-out infinite;
+    }
+
+    @keyframes shimmer {
+      from { background-position: 200% 0; }
+      to { background-position: -200% 0; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .skeleton { animation: none; }
+    }
+
+    .empty-state {
+      padding: 20px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: rgba(8, 14, 10, 0.35);
+    }
+
+    .empty-state strong {
+      display: block;
+      margin-bottom: 6px;
+      color: var(--text);
+    }
+
+    .empty-state p {
+      margin: 0 0 12px;
+      line-height: 1.5;
+    }
+
+    .form-hint {
+      margin: -2px 0 12px;
+      color: var(--muted);
+      font-size: 0.75rem;
+      line-height: 1.45;
+    }
+
+    @media (max-width: 900px) {
+      .two-col {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 620px) {
+      .hero-actions {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .hero-actions .btn {
+        width: 100%;
+      }
+
+      .exercise-top {
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .exercise-dose {
+        flex-direction: row;
+        align-items: baseline;
+        justify-content: flex-start;
+        gap: 8px;
+      }
+
+      .history-item {
+        flex-direction: column;
+      }
+
+      .history-item .pill {
+        align-self: flex-start;
+      }
+    }
+  </style>
 </head>
 
 <body>
     <div class="app" id="app">
         <main class="main">
 
-            <header class="topbar">
+            <header class="topbar page-head">
                 <div>
                     <div class="page-kicker">Your training space</div>
                     <h1>Workouts</h1>
@@ -30,29 +574,30 @@
                     Review your plan, record completed sessions, and build momentum one workout at a time.
                 </p>
 
-                <button class="btn" type="button" id="refreshPlan">
-                    Refresh my plan &raquo;
-                </button>
-
-                <p class="msg" id="refreshMsg" aria-live="polite"></p>
+                <div class="hero-actions">
+                    <button class="btn" type="button" id="refreshPlan">
+                        Refresh my plan &raquo;
+                    </button>
+                    <p class="msg" id="refreshMsg" aria-live="polite"></p>
+                </div>
             </section>
 
-            <section class="three-col">
+            <section class="three-col quick-stats">
 
                 <article class="card stat-card">
-                    <div class="muted">Weekly sessions</div>
+                    <div class="stat-label">Weekly sessions</div>
                     <div class="stat-value" id="weekCount">&mdash;</div>
                     <div class="small">Logged this week</div>
                 </article>
 
                 <article class="card stat-card">
-                    <div class="muted">Training goal</div>
+                    <div class="stat-label">Training goal</div>
                     <div class="stat-value" id="goalText" style="font-size:1.25rem">&mdash;</div>
                     <div class="small">From your fitness profile</div>
                 </article>
 
                 <article class="card stat-card">
-                    <div class="muted">Training days</div>
+                    <div class="stat-label">Training days</div>
                     <div class="stat-value" id="daysText">&mdash;</div>
                     <div class="small">Recommended schedule</div>
                 </article>
@@ -62,22 +607,30 @@
             <div class="two-col">
 
                 <section class="card">
-                    <div class="section-heading">
-                        <h2>Your workout plan</h2>
+                    <div class="plan-header">
+                        <div>
+                            <h2>Your workout plan</h2>
+                            <p class="muted">Sets, reps, rest, and form cues for every session.</p>
+                        </div>
                         <span class="pill">Personalized</span>
                     </div>
 
-                    <div id="planBox" class="muted">
-                        Loading your workout plan&hellip;
+                    <div id="planBox">
+                        <div class="skeleton-stack" aria-hidden="true">
+                            <div class="skeleton"></div>
+                            <div class="skeleton"></div>
+                            <div class="skeleton"></div>
+                        </div>
                     </div>
                 </section>
 
                 <section class="card">
-                    <h2>Log a workout</h2>
-
-                    <p class="muted">
-                        Record a completed session. Use realistic duration and notes.
-                    </p>
+                    <div class="plan-header">
+                        <div>
+                            <h2>Log a workout</h2>
+                            <p class="muted">Record a completed session with realistic duration and notes.</p>
+                        </div>
+                    </div>
 
                     <form id="logForm">
 
@@ -114,6 +667,10 @@
                             placeholder="How did the session feel?"
                         ></textarea>
 
+                        <p class="form-hint">
+                            Tip: select “Log this workout” on a planned day to fill the name and exercises automatically.
+                        </p>
+
                         <button class="btn" type="submit" id="saveWorkoutBtn">
                             Save workout
                         </button>
@@ -126,13 +683,19 @@
             </div>
 
             <section class="card">
-                <div class="section-heading">
-                    <h2>Recent sessions</h2>
+                <div class="history-header">
+                    <div>
+                        <h2>Recent sessions</h2>
+                        <p class="muted">Your latest completed workouts.</p>
+                    </div>
                     <a href="progress.html">View progress &rarr;</a>
                 </div>
 
-                <div id="historyBox" class="muted">
-                    Loading history&hellip;
+                <div id="historyBox">
+                    <div class="skeleton-stack" aria-hidden="true">
+                        <div class="skeleton"></div>
+                        <div class="skeleton"></div>
+                    </div>
                 </div>
             </section>
 
@@ -160,6 +723,232 @@
         let isSavingWorkout = false;
         let plannedWorkoutDays = [];
 
+        const formatDayName = (day, index) =>
+            day.label ||
+            day.name ||
+            day.title ||
+            (day.day != null ? `Day ${day.day}` : `Training day ${index + 1}`);
+
+        const formatFocus = (day) =>
+            day.focus ||
+            day.description ||
+            day.muscle_group ||
+            'Personalized training';
+
+        const statChip = (label, value) =>
+            `<span class="meta-chip">${esc(label)} <b>${esc(value)}</b></span>`;
+
+        function renderExercise(exercise, index) {
+            const name =
+                exercise.name ||
+                exercise.exercise_name ||
+                'Exercise';
+
+            const tags = [
+                exercise.muscle_group,
+                exercise.equipment,
+                exercise.difficulty
+            ].filter(Boolean);
+
+            const sets = exercise.sets;
+            const reps = exercise.reps;
+
+            const dose = sets != null || reps != null
+                ? `${sets != null ? sets : '—'} &times; ${reps != null ? reps : '—'}`
+                : '—';
+
+            const rest = Number(exercise.rest_seconds);
+
+            const instructions = String(exercise.instructions || '').trim();
+            const cueSteps = instructions
+                .split('|')
+                .map(step => step.trim())
+                .filter(Boolean);
+
+            const videoUrl = exercise.video_url || exercise.videoUrl || '';
+
+            const cues = cueSteps.length > 1
+                ? `<ol class="cue-list">${cueSteps.map(step => `<li>${esc(step)}</li>`).join('')}</ol>`
+                : cueSteps.length === 1
+                    ? `<p>${esc(cueSteps[0])}</p>`
+                    : '';
+
+            return `
+                <div class="exercise">
+                    <div class="exercise-top">
+                        <div class="exercise-title">
+                            <span class="exercise-index">${index + 1}</span>
+                            <div>
+                                <strong class="exercise-name">${esc(name)}</strong>
+                                ${tags.length ? `
+                                    <div class="exercise-tags">
+                                        ${tags.map(tag => `<span class="exercise-tag">${esc(tag)}</span>`).join('')}
+                                    </div>
+                                ` : ''}
+                            </div>
+                        </div>
+
+                        <div class="exercise-dose">
+                            <strong>${dose}</strong>
+                            <span>${Number.isFinite(rest) && rest > 0 ? `${rest}s rest` : 'Rest as needed'}</span>
+                        </div>
+                    </div>
+
+                    ${instructions ? `
+                        <details class="exercise-cues">
+                            <summary>Form cues${cueSteps.length > 1 ? ` · ${cueSteps.length} steps` : ''}</summary>
+                            ${cues}
+                        </details>
+                    ` : ''}
+
+                    ${videoUrl ? `
+                        <a class="exercise-video" href="${esc(videoUrl)}" target="_blank" rel="noopener noreferrer">
+                            Watch demo &rarr;
+                        </a>
+                    ` : ''}
+                </div>
+            `;
+        }
+
+        function renderRoutine(title, items) {
+            const list = Array.isArray(items) ? items.filter(Boolean) : [];
+
+            if (!list.length) return '';
+
+            return `
+                <div class="routine-block">
+                    <h4>${esc(title)}</h4>
+                    <ul>
+                        ${list.map(item => {
+                            const duration = Number(item.duration_minutes);
+                            const instructions = String(item.instructions || '').trim();
+
+                            return `
+                                <li>
+                                    ${Number.isFinite(duration) && duration > 0
+                                        ? `<span class="routine-duration">${duration} min</span>`
+                                        : ''}
+                                    <span>
+                                        ${esc(item.activity || item.name || item)}
+                                        ${instructions ? `<span class="routine-note">${esc(instructions)}</span>` : ''}
+                                    </span>
+                                </li>
+                            `;
+                        }).join('')}
+                    </ul>
+                </div>
+            `;
+        }
+
+        function renderDayCard(day, index) {
+            const exercises = Array.isArray(day.exercises) ? day.exercises : [];
+            const estimated = Number(day.estimated_duration_minutes);
+            const session = Number(day.session_duration_minutes);
+            const warmup = renderRoutine('Warm-up', day.warmup);
+            const cooldown = renderRoutine('Cooldown', day.cooldown);
+
+            return `
+                <article class="day-card">
+                    <div class="day-top">
+                        <div class="day-title-group">
+                            <h3 class="day-title">${esc(formatDayName(day, index))}</h3>
+                            <p class="day-focus">${esc(formatFocus(day))}</p>
+                        </div>
+                        <span class="pill">Day ${index + 1}</span>
+                    </div>
+
+                    <div class="day-meta">
+                        ${statChip('Exercises', exercises.length)}
+                        ${Number.isFinite(estimated) && estimated > 0
+                            ? statChip('About', `${estimated} min`)
+                            : ''}
+                        ${Number.isFinite(session) && session > 0
+                            ? statChip('Session cap', `${session} min`)
+                            : ''}
+                    </div>
+
+                    ${exercises.length ? `
+                        <div class="day-section-label">Exercises</div>
+                        <div class="exercise-list">
+                            ${exercises.map(renderExercise).join('')}
+                        </div>
+                    ` : `
+                        <div class="empty-state" style="margin-top:14px">
+                            <strong>No exercises for this day</strong>
+                            <p>Review your assessment and equipment, then refresh your plan.</p>
+                        </div>
+                    `}
+
+                    ${warmup || cooldown ? `
+                        <details class="day-supplement">
+                            <summary>Warm-up &amp; cooldown</summary>
+                            <div class="routine-grid">
+                                ${warmup}
+                                ${cooldown}
+                            </div>
+                        </details>
+                    ` : ''}
+
+                    ${day.note ? `<p class="plan-note">${esc(day.note)}</p>` : ''}
+
+                    <div class="day-actions">
+                        <button class="btn secondary" type="button" data-log-day="${index}">
+                            Log this workout
+                        </button>
+                    </div>
+                </article>
+            `;
+        }
+
+        function renderHistoryItem(workout) {
+            const workoutDate = new Date(
+                workout.created_at ||
+                workout.log_date ||
+                workout.date
+            );
+
+            const duration =
+                workout.duration_minutes ||
+                workout.duration;
+
+            const calories = Number(
+                workout.calories_burned ||
+                workout.calories
+            );
+
+            const notes = String(workout.notes || '').trim();
+
+            return `
+                <article class="history-item">
+                    <div class="history-main">
+                        <strong>
+                            ${esc(
+                                workout.workout_name ||
+                                workout.name ||
+                                workout.exercise_name ||
+                                'Workout session'
+                            )}
+                        </strong>
+
+                        <div class="history-meta">
+                            <span>
+                                ${Number.isFinite(workoutDate.getTime())
+                                    ? workoutDate.toLocaleDateString()
+                                    : 'Date unavailable'}
+                            </span>
+                            ${calories > 0 ? `<span>${Math.round(calories)} kcal</span>` : ''}
+                        </div>
+
+                        ${notes ? `<p class="history-notes">${esc(notes)}</p>` : ''}
+                    </div>
+
+                    <span class="pill">
+                        ${duration != null ? `${esc(duration)} min` : '— min'}
+                    </span>
+                </article>
+            `;
+        }
+
         // ==========================================
         // LOAD WORKOUT PLAN, HISTORY AND PROFILE
         // ==========================================
@@ -176,8 +965,8 @@
 
                 if (!assessmentCompleted) {
                     $('goalText').textContent = 'Complete assessment first';
-                    $('daysText').textContent = '&mdash;';
-                    $('weekCount').textContent = '&mdash;';
+                    $('daysText').textContent = '—';
+                    $('weekCount').textContent = '—';
                     $('workoutGreeting').textContent = 'Your personalized plan starts with your workout assessment.';
                     $('planBox').innerHTML = `
                         <div class="empty-state">
@@ -187,7 +976,10 @@
                         </div>
                     `;
                     $('historyBox').innerHTML = `
-                        <div class="empty-state">Complete your assessment to get started. Previously logged workouts will appear here.</div>
+                        <div class="empty-state">
+                            <strong>No history yet</strong>
+                            <p>Complete your assessment to get started. Previously logged workouts will appear here.</p>
+                        </div>
                     `;
                     return false;
                 }
@@ -210,7 +1002,7 @@
                     planData.training_frequency ||
                     planData.daysPerWeek ||
                     planData.days_per_week ||
-                    '&mdash;';
+                    '—';
 
                 const history = logsData.history || logsData.logs || [];
 
@@ -253,69 +1045,21 @@
 
                 if (Array.isArray(days) && days.length) {
 
-                    $('planBox').innerHTML = days.map((day, index) => {
-
-                        const dayName =
-                            day.label ||
-                            day.day ||
-                            day.name ||
-                            day.title ||
-                            `Training day ${index + 1}`;
-
-                        const exercises = Array.isArray(day.exercises)
-                            ? day.exercises
-                            : [];
-
-                        return `
-                            <div class="exercise-card">
-                                <div>
-                                    <h3>${esc(dayName)}</h3>
-
-                                    <div class="small">
-                                        ${esc(
-                                            day.focus ||
-                                            day.description ||
-                                            day.muscle_group ||
-                                            'Personalized training'
-                                        )}
-                                    </div>
-
-                                    ${exercises.map(exercise => `
-                                        <div class="list-row">
-                                            <span>${esc(
-                                                exercise.name ||
-                                                exercise.exercise_name ||
-                                                'Exercise'
-                                            )}</span>
-
-                                            <span class="small">
-                                                ${esc(exercise.sets || '&mdash;')}
-                                                &times;
-                                                ${esc(exercise.reps || '&mdash;')}
-                                            </span>
-                                        </div>
-                                    `).join('')}
-
-                                    <button class="btn secondary" type="button" data-log-day="${index}">
-                                        Log This Workout
-                                    </button>
-
-                                </div>
-
-                                <span class="pill">
-                                    Day ${index + 1}
-                                </span>
-                            </div>
-                        `;
-                    }).join('');
+                    $('planBox').innerHTML = `
+                        <div class="plan-stack">
+                            ${days.map(renderDayCard).join('')}
+                        </div>
+                    `;
 
                 } else {
 
                     $('planBox').innerHTML = `
                         <div class="empty-state">
-                            No plan is available yet.
-                            Complete your profile and workout assessment,
-                            then refresh your plan.
+                            <strong>No plan available yet</strong>
+                            <p>Complete your profile and workout assessment, then refresh your plan to generate a schedule.</p>
+                            <button class="btn" type="button" data-refresh-plan>
+                                Refresh my plan
+                            </button>
                         </div>
                     `;
                 }
@@ -325,48 +1069,11 @@
                 // ==================================
 
                 $('historyBox').innerHTML = history.length
-                    ? history.map(workout => {
-
-                        const workoutDate = new Date(
-                            workout.created_at ||
-                            workout.log_date ||
-                            workout.date
-                        );
-
-                        return `
-                            <div class="list-row">
-                                <div>
-                                    <strong>
-                                        ${esc(
-                                            workout.workout_name ||
-                                            workout.name ||
-                                            'Workout session'
-                                        )}
-                                    </strong>
-
-                                    <div class="small">
-                                        ${
-                                            Number.isFinite(workoutDate.getTime())
-                                                ? workoutDate.toLocaleDateString()
-                                                : 'Date unavailable'
-                                        }
-                                    </div>
-                                </div>
-
-                                <span class="pill">
-                                    ${esc(
-                                        workout.duration_minutes ||
-                                        workout.duration ||
-                                        '&mdash;'
-                                    )} min
-                                </span>
-                            </div>
-                        `;
-                    }).join('')
+                    ? `<div class="history-list">${history.map(renderHistoryItem).join('')}</div>`
                     : `
                         <div class="empty-state">
-                            No workouts logged yet.
-                            Your completed sessions will appear here.
+                            <strong>No workouts logged yet</strong>
+                            <p>Your completed sessions will appear here once you log your first workout.</p>
                         </div>
                     `;
 
@@ -451,6 +1158,12 @@
         // ==========================================
 
         $('planBox').addEventListener('click', event => {
+            const refreshButton = event.target.closest('[data-refresh-plan]');
+            if (refreshButton) {
+                $('refreshPlan').click();
+                return;
+            }
+
             const button = event.target.closest('[data-log-day]');
             if (!button) return;
 
@@ -484,7 +1197,7 @@
                     : '';
 
                 return (exerciseIndex + 1) + '. ' + name +
-                    (sets || reps ? ' ? ' + [sets, reps].filter(Boolean).join(' ? ') : '');
+                    (sets || reps ? ' — ' + [sets, reps].filter(Boolean).join(', ') : '');
             }).join('\n');
 
             $('workoutName').value = dayName;

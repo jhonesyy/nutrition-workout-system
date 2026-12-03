@@ -3,8 +3,686 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="NutriFit admin overview of member activity, engagement and recent updates." />
   <title>Dashboard | NutriFit Admin</title>
   <link rel="stylesheet" href="style.css" />
+  <style>
+    /* ===== Dashboard-only components ===== */
+
+    .dash-topbar {
+      align-items: flex-end;
+    }
+
+    .dash-title-group {
+      min-width: 0;
+    }
+
+    .dash-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: #4c7a3d;
+      font-size: 11px;
+      font-weight: 750;
+      letter-spacing: 1.1px;
+      text-transform: uppercase;
+    }
+
+    .dash-eyebrow::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--admin-green);
+      box-shadow: 0 0 0 4px rgba(121, 189, 69, 0.16);
+    }
+
+    .dash-title-group h1 {
+      margin: 5px 0 4px;
+    }
+
+    .dash-subtitle {
+      max-width: 70ch;
+      margin: 0;
+      color: var(--admin-muted);
+      font-size: 13px;
+    }
+
+    .dash-topbar-actions {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .dash-updated {
+      color: #8a958c;
+      font-size: 11.5px;
+      white-space: nowrap;
+    }
+
+    .dash-refresh {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      border-color: #dbe6d7;
+      background: #fff;
+      color: #315f2e;
+      font-weight: 650;
+    }
+
+    .dash-refresh:hover {
+      background: #f3f9ef;
+    }
+
+    .dash-refresh:disabled {
+      cursor: progress;
+      opacity: 0.65;
+      transform: none;
+    }
+
+    .dash-refresh svg {
+      width: 15px;
+      height: 15px;
+    }
+
+    .dash-refresh.is-loading svg {
+      animation: dash-spin 0.8s linear infinite;
+    }
+
+    @keyframes dash-spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* KPI cards */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .kpi-card {
+      position: relative;
+      display: flex;
+      align-items: flex-start;
+      gap: 13px;
+      min-width: 0;
+      padding: 18px;
+      overflow: hidden;
+      border: 1px solid var(--admin-border);
+      border-radius: 14px;
+      background: var(--admin-surface);
+      color: inherit;
+      text-decoration: none;
+      box-shadow: 0 5px 18px rgba(25, 55, 30, 0.045);
+      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    }
+
+    .kpi-card:hover {
+      transform: translateY(-2px);
+      border-color: #cfe0c9;
+      box-shadow: 0 10px 26px rgba(25, 55, 30, 0.085);
+    }
+
+    .kpi-icon {
+      display: grid;
+      flex: 0 0 auto;
+      width: 40px;
+      height: 40px;
+      place-items: center;
+      border-radius: 11px;
+    }
+
+    .kpi-icon svg {
+      width: 20px;
+      height: 20px;
+    }
+
+    .kpi-icon.green { background: #eef7e9; color: #3f8a2f; }
+    .kpi-icon.blue { background: #eaf2fb; color: #2f6ea8; }
+    .kpi-icon.amber { background: #fdf3e4; color: #a96f12; }
+    .kpi-icon.violet { background: #f1edfc; color: #6d55b8; }
+
+    .kpi-body {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .kpi-label {
+      color: var(--admin-muted);
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.35px;
+      text-transform: uppercase;
+    }
+
+    .kpi-value {
+      display: block;
+      margin: 3px 0 1px;
+      color: #224a26;
+      font-size: clamp(23px, 2.4vw, 30px);
+      font-weight: 750;
+      line-height: 1.1;
+      letter-spacing: -0.6px;
+      overflow-wrap: anywhere;
+    }
+
+    .kpi-foot {
+      color: #8a958c;
+      font-size: 11.5px;
+    }
+
+    .kpi-arrow {
+      position: absolute;
+      top: 17px;
+      right: 16px;
+      color: #9fb5a2;
+      opacity: 0;
+      transform: translateX(-4px);
+      transition: opacity 0.18s ease, transform 0.18s ease;
+    }
+
+    .kpi-card:hover .kpi-arrow {
+      opacity: 1;
+      transform: translateX(0);
+    }
+
+    .kpi-arrow svg {
+      width: 15px;
+      height: 15px;
+    }
+
+    /* Panels */
+    .dash-split {
+      display: grid;
+      grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+
+    .dash-split.bottom {
+      grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    }
+
+    .panel {
+      min-width: 0;
+      padding: 20px;
+      border: 1px solid var(--admin-border);
+      border-radius: 14px;
+      background: var(--admin-surface);
+      box-shadow: 0 5px 18px rgba(25, 55, 30, 0.045);
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 17px;
+    }
+
+    .panel-head h2 {
+      margin: 0;
+      color: #213b27;
+      font-size: 15.5px;
+      font-weight: 700;
+      letter-spacing: -0.2px;
+    }
+
+    .panel-head p {
+      margin: 3px 0 0;
+      color: var(--admin-muted);
+      font-size: 12px;
+    }
+
+    .panel-tag {
+      flex: 0 0 auto;
+      padding: 4px 9px;
+      border: 1px solid #dcecd2;
+      border-radius: 999px;
+      background: #eff7ea;
+      color: #3f6d33;
+      font-size: 10.5px;
+      font-weight: 750;
+      letter-spacing: 0.3px;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    /* Today's activity bars */
+    .bar-chart {
+      display: flex;
+      flex-direction: column;
+      gap: 17px;
+    }
+
+    .bar-row {
+      display: grid;
+      gap: 7px;
+    }
+
+    .bar-meta {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 12.5px;
+    }
+
+    .bar-meta .bar-label {
+      color: #344438;
+      font-weight: 600;
+    }
+
+    .bar-meta b {
+      color: #224a26;
+      font-size: 14px;
+      font-weight: 750;
+    }
+
+    .bar-track {
+      height: 10px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: #eef3ea;
+    }
+
+    .bar-fill {
+      width: 0;
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.7s cubic-bezier(0.2, 0.7, 0.3, 1);
+    }
+
+    .bar-fill.meals { background: linear-gradient(90deg, #8ccf5a, #4f9d3a); }
+    .bar-fill.workouts { background: linear-gradient(90deg, #7db6e6, #3c7fb8); }
+    .bar-fill.qr { background: linear-gradient(90deg, #f2c46b, #d19a2c); }
+
+    .panel-foot {
+      margin: 16px 0 0;
+      padding-top: 13px;
+      border-top: 1px solid #eef2ed;
+      color: #8a958c;
+      font-size: 11.5px;
+      line-height: 1.45;
+    }
+
+    /* Engagement ring */
+    .ring-wrap {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    .engage-ring {
+      --pct: 0;
+      position: relative;
+      display: grid;
+      flex: 0 0 auto;
+      width: 132px;
+      height: 132px;
+      place-items: center;
+      border-radius: 50%;
+      background: conic-gradient(#4f9d3a calc(var(--pct) * 1%), #edf2ea 0);
+      transition: background 0.5s ease;
+    }
+
+    .engage-ring::before {
+      position: absolute;
+      inset: 13px;
+      border-radius: 50%;
+      background: #fff;
+      content: "";
+    }
+
+    .ring-center {
+      position: relative;
+      z-index: 1;
+      text-align: center;
+      line-height: 1.15;
+    }
+
+    .ring-center b {
+      display: block;
+      color: #224a26;
+      font-size: 26px;
+      font-weight: 750;
+      letter-spacing: -0.8px;
+    }
+
+    .ring-center span {
+      display: block;
+      max-width: 78px;
+      margin: 2px auto 0;
+      color: var(--admin-muted);
+      font-size: 9.5px;
+      font-weight: 650;
+      letter-spacing: 0.4px;
+      line-height: 1.3;
+      text-transform: uppercase;
+    }
+
+    .ring-legend {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      gap: 9px;
+      min-width: 140px;
+    }
+
+    .legend-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: #4b5b4e;
+      font-size: 12px;
+    }
+
+    .legend-dot {
+      flex: 0 0 auto;
+      width: 9px;
+      height: 9px;
+      border-radius: 3px;
+      background: #4f9d3a;
+    }
+
+    .legend-dot.muted {
+      background: #dbe5d8;
+    }
+
+    .legend-row span {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .legend-row b {
+      color: #224a26;
+      font-weight: 750;
+    }
+
+    .mini-stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 18px;
+      padding-top: 15px;
+      border-top: 1px solid #eef2ed;
+    }
+
+    .mini-stat span {
+      display: block;
+      color: #224a26;
+      font-size: 17px;
+      font-weight: 750;
+      letter-spacing: -0.3px;
+    }
+
+    .mini-stat label {
+      display: block;
+      margin-top: 1px;
+      color: var(--admin-muted);
+      font-size: 10.5px;
+      line-height: 1.35;
+    }
+
+    /* Recent activity */
+    .activity-list {
+      display: flex;
+      flex-direction: column;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .activity-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 12px 0;
+      border-bottom: 1px solid #eff3ee;
+    }
+
+    .activity-item:first-child {
+      padding-top: 0;
+    }
+
+    .activity-item:last-child {
+      padding-bottom: 0;
+      border-bottom: 0;
+    }
+
+    .activity-icon {
+      display: grid;
+      flex: 0 0 auto;
+      width: 34px;
+      height: 34px;
+      place-items: center;
+      border-radius: 9px;
+    }
+
+    .activity-icon svg {
+      width: 17px;
+      height: 17px;
+    }
+
+    .activity-icon.meal { background: #eef7e9; color: #3f8a2f; }
+    .activity-icon.workout { background: #eaf2fb; color: #2f6ea8; }
+    .activity-icon.reward { background: #fdf3e4; color: #a96f12; }
+
+    .activity-body {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .activity-title {
+      margin: 0;
+      color: #243528;
+      font-size: 13px;
+      font-weight: 650;
+      line-height: 1.35;
+      overflow-wrap: anywhere;
+    }
+
+    .activity-meta {
+      margin: 2px 0 0;
+      color: var(--admin-muted);
+      font-size: 11.5px;
+      line-height: 1.4;
+      overflow-wrap: anywhere;
+    }
+
+    .activity-time {
+      flex: 0 0 auto;
+      padding-top: 1px;
+      color: #8a958c;
+      font-size: 11px;
+      white-space: nowrap;
+    }
+
+    .activity-empty,
+    .activity-error {
+      padding: 22px 12px;
+      border: 1px dashed #d9e4d5;
+      border-radius: 10px;
+      color: var(--admin-muted);
+      font-size: 12.5px;
+      text-align: center;
+    }
+
+    .activity-error {
+      border-color: #f0d9d5;
+      background: #fdf7f6;
+      color: #9b5145;
+    }
+
+    /* Quick links */
+    .quick-links {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .quick-link {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding: 12px;
+      border: 1px solid #e4ece1;
+      border-radius: 10px;
+      background: #fbfdf9;
+      color: #2c3f30;
+      text-decoration: none;
+      transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+    }
+
+    .quick-link:hover {
+      transform: translateY(-1px);
+      border-color: #cfe0c9;
+      background: #f3f9ef;
+    }
+
+    .quick-link strong {
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+
+    .quick-link span {
+      color: var(--admin-muted);
+      font-size: 10.5px;
+      line-height: 1.35;
+    }
+
+    .panel-note {
+      margin: 15px 0 0;
+      color: #8a958c;
+      font-size: 11px;
+      line-height: 1.45;
+    }
+
+    /* Skeletons */
+    .skl {
+      display: inline-block;
+      border-radius: 6px;
+      background: linear-gradient(90deg, #eef3eb 25%, #f7faf6 37%, #eef3eb 63%);
+      background-size: 400% 100%;
+      animation: dash-shimmer 1.4s ease infinite;
+    }
+
+    .skl-value {
+      width: 58px;
+      height: 24px;
+      margin: 5px 0;
+    }
+
+    .skl-line {
+      width: 100%;
+      max-width: 220px;
+      height: 10px;
+    }
+
+    .skl-line.short {
+      max-width: 135px;
+      margin-top: 6px;
+    }
+
+    .skl-avatar {
+      flex: 0 0 auto;
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+    }
+
+    @keyframes dash-shimmer {
+      0% { background-position: 100% 50%; }
+      100% { background-position: 0 50%; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .kpi-card,
+      .quick-link,
+      .bar-fill,
+      .engage-ring,
+      .dash-refresh.is-loading svg {
+        animation: none;
+        transition: none;
+      }
+    }
+
+    /* Responsive */
+    @media (max-width: 1100px) {
+      .kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .dash-split,
+      .dash-split.bottom {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    @media (max-width: 900px) {
+      .dash-topbar {
+        align-items: flex-start;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .dash-topbar-actions {
+        width: 100%;
+        justify-content: space-between;
+      }
+
+      .dash-updated {
+        order: 3;
+        width: 100%;
+      }
+
+      .kpi-grid {
+        gap: 10px;
+      }
+
+      .kpi-card {
+        gap: 10px;
+        padding: 14px;
+      }
+
+      .kpi-icon {
+        width: 35px;
+        height: 35px;
+      }
+
+      .kpi-value {
+        font-size: 22px;
+      }
+
+      .panel {
+        padding: 16px;
+      }
+
+      .quick-links {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    @media (max-width: 420px) {
+      .kpi-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .ring-wrap {
+        justify-content: center;
+      }
+
+      .mini-stats {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 11px;
+      }
+    }
+  </style>
 </head>
 
 <body>
@@ -24,7 +702,7 @@
         <a href="exercises.html">Exercises</a>
         <a href="mobility.html">Mobility Test</a>
         <a href="workouts-log.html">Workout Logs</a>
-        <a href="loyalty.html">Loyalty & Rewards</a>
+        <a href="loyalty.html">Loyalty &amp; Rewards</a>
         <a href="analytics.html">Analytics</a>
         <a href="gym-settings.html">Gym Settings</a>
         <a href="ai-settings.html">AI Settings</a>
@@ -35,114 +713,741 @@
 
     <main class="main-content">
 
-      <header class="topbar">
-        <h1>Dashboard</h1>
-        <div class="admin-info" id="adminInfo">Admin</div>
+      <header class="topbar dash-topbar">
+        <div class="dash-title-group">
+          <span class="dash-eyebrow">Overview</span>
+          <h1>Dashboard</h1>
+          <p class="dash-subtitle">
+            A live snapshot of members, nutrition, training and reward activity across NutriFit.
+          </p>
+        </div>
+
+        <div class="dash-topbar-actions">
+          <span class="dash-updated" id="lastUpdated">Loading live data&hellip;</span>
+          <div class="admin-info" id="adminInfo">Admin</div>
+          <button class="btn dash-refresh" id="refreshBtn" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+              <path d="M21 3v6h-6" />
+            </svg>
+            Refresh
+          </button>
+        </div>
       </header>
 
-      <section class="stats-grid">
+      <!-- KPI cards -->
+      <section class="kpi-grid" aria-label="Key performance indicators">
 
-        <div class="stat-card">
-          <h3>Total Users</h3>
-          <p id="statUsers">â€”</p>
+        <a class="kpi-card" href="users.html">
+          <span class="kpi-icon green" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                 stroke-linecap="round" stroke-linejoin="round">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+              <circle cx="9" cy="7" r="4" />
+              <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+              <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+            </svg>
+          </span>
+          <span class="kpi-body">
+            <span class="kpi-label">Total Users</span>
+            <span class="kpi-value" id="statUsers"><span class="skl skl-value"></span></span>
+            <span class="kpi-foot">Active member accounts</span>
+          </span>
+          <span class="kpi-arrow" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                 stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 12h14" /><path d="m13 6 6 6-6 6" />
+            </svg>
+          </span>
+        </a>
+
+        <a class="kpi-card" href="meals.html">
+          <span class="kpi-icon blue" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                 stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 10h16a8 8 0 0 1-16 0Z" />
+              <path d="M2 10h20" />
+              <path d="M9 6c0-1 .5-2 1.5-2" />
+              <path d="M13 6c0-1 .5-2 1.5-2" />
+            </svg>
+          </span>
+          <span class="kpi-body">
+            <span class="kpi-label">Meals Logged Today</span>
+            <span class="kpi-value" id="statMeals"><span class="skl skl-value"></span></span>
+            <span class="kpi-foot">Nutrition entries recorded</span>
+          </span>
+          <span class="kpi-arrow" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                 stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 12h14" /><path d="m13 6 6 6-6 6" />
+            </svg>
+          </span>
+        </a>
+
+        <a class="kpi-card" href="workouts-log.html">
+          <span class="kpi-icon violet" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                 stroke-linecap="round" stroke-linejoin="round">
+              <path d="M6.5 6.5 17.5 17.5" />
+              <path d="m21 21-1-1" />
+              <path d="m3 3 1 1" />
+              <path d="m18 22 4-4" />
+              <path d="m2 6 4-4" />
+              <path d="m3 10 7-7" />
+              <path d="m14 21 7-7" />
+            </svg>
+          </span>
+          <span class="kpi-body">
+            <span class="kpi-label">Workouts Completed</span>
+            <span class="kpi-value" id="statWorkouts"><span class="skl skl-value"></span></span>
+            <span class="kpi-foot">Training sessions logged</span>
+          </span>
+          <span class="kpi-arrow" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                 stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 12h14" /><path d="m13 6 6 6-6 6" />
+            </svg>
+          </span>
+        </a>
+
+        <a class="kpi-card" href="loyalty.html">
+          <span class="kpi-icon amber" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                 stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="5" height="5" rx="1" />
+              <rect x="16" y="3" width="5" height="5" rx="1" />
+              <rect x="3" y="16" width="5" height="5" rx="1" />
+              <path d="M21 16h-3a2 2 0 0 0-2 2v3" />
+              <path d="M12 7v3a2 2 0 0 1-2 2H7" />
+              <path d="M12 21v-1" />
+            </svg>
+          </span>
+          <span class="kpi-body">
+            <span class="kpi-label">QR Redeemed Today</span>
+            <span class="kpi-value" id="statQR"><span class="skl skl-value"></span></span>
+            <span class="kpi-foot">Reward redemptions processed</span>
+          </span>
+          <span class="kpi-arrow" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                 stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 12h14" /><path d="m13 6 6 6-6 6" />
+            </svg>
+          </span>
+        </a>
+
+      </section>
+
+      <!-- Charts -->
+      <section class="dash-split" aria-label="Activity charts">
+
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h2>Today&rsquo;s Activity</h2>
+              <p>Member actions recorded since midnight.</p>
+            </div>
+            <span class="panel-tag">Live</span>
+          </div>
+
+          <div class="bar-chart">
+            <div class="bar-row">
+              <div class="bar-meta">
+                <span class="bar-label">Meals logged</span>
+                <b id="chartMeals">&mdash;</b>
+              </div>
+              <div class="bar-track" id="barMeals" role="img" aria-label="Meals logged today">
+                <div class="bar-fill meals" id="barMealsFill"></div>
+              </div>
+            </div>
+
+            <div class="bar-row">
+              <div class="bar-meta">
+                <span class="bar-label">Workouts completed</span>
+                <b id="chartWorkouts">&mdash;</b>
+              </div>
+              <div class="bar-track" id="barWorkouts" role="img" aria-label="Workouts completed today">
+                <div class="bar-fill workouts" id="barWorkoutsFill"></div>
+              </div>
+            </div>
+
+            <div class="bar-row">
+              <div class="bar-meta">
+                <span class="bar-label">QR rewards redeemed</span>
+                <b id="chartQR">&mdash;</b>
+              </div>
+              <div class="bar-track" id="barQR" role="img" aria-label="QR rewards redeemed today">
+                <div class="bar-fill qr" id="barQRFill"></div>
+              </div>
+            </div>
+          </div>
+
+          <p class="panel-foot" id="chartFoot">Loading today&rsquo;s activity&hellip;</p>
         </div>
 
-        <div class="stat-card">
-          <h3>Meals Logged Today</h3>
-          <p id="statMeals">â€”</p>
-        </div>
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h2>Member Engagement</h2>
+              <p>Active accounts over the last 7 days.</p>
+            </div>
+            <span class="panel-tag">7 days</span>
+          </div>
 
-        <div class="stat-card">
-          <h3>Workouts Completed</h3>
-          <p id="statWorkouts">â€”</p>
-        </div>
+          <div class="ring-wrap">
+            <div class="engage-ring" id="engagementRing" role="img" aria-label="Share of active accounts seen in the last 7 days">
+              <div class="ring-center">
+                <b id="engagementRate">&mdash;</b>
+                <span id="engagementCaption">loading</span>
+              </div>
+            </div>
 
-        <div class="stat-card">
-          <h3>QR Redeemed Today</h3>
-          <p id="statQR">â€”</p>
+            <div class="ring-legend">
+              <div class="legend-row">
+                <span class="legend-dot" aria-hidden="true"></span>
+                <span>Active in last 7 days</span>
+                <b id="legendActive">&mdash;</b>
+              </div>
+              <div class="legend-row">
+                <span class="legend-dot muted" aria-hidden="true"></span>
+                <span>Total active accounts</span>
+                <b id="legendTotal">&mdash;</b>
+              </div>
+            </div>
+          </div>
+
+          <div class="mini-stats">
+            <div class="mini-stat">
+              <span id="anMeals7d">&mdash;</span>
+              <label>Meals logged &middot; 7d</label>
+            </div>
+            <div class="mini-stat">
+              <span id="anPoints">&mdash;</span>
+              <label>Points redeemed</label>
+            </div>
+            <div class="mini-stat">
+              <span id="anRewards">&mdash;</span>
+              <label>Active rewards</label>
+            </div>
+          </div>
+
+          <p class="panel-foot">
+            Active members are unique users with a meal, workout, loyalty or health entry in the last 7 days.
+            Points redeemed are all-time.
+          </p>
         </div>
 
       </section>
 
-      <section class="content-card">
-        <h2>Recent Activity</h2>
+      <!-- Recent activity and quick links -->
+      <section class="dash-split bottom" aria-label="Recent activity and shortcuts">
 
-        <p style="font-size:14px;color:#555;">
-          Dashboard stats are loaded from the admin reporting API.
-        </p>
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h2>Recent Activity</h2>
+              <p>Latest meal logs, workouts and loyalty updates.</p>
+            </div>
+            <span class="panel-tag">Newest first</span>
+          </div>
+
+          <ul class="activity-list" id="activityList" aria-live="polite">
+            <li class="activity-item">
+              <span class="skl skl-avatar"></span>
+              <div class="activity-body">
+                <span class="skl skl-line"></span>
+                <span class="skl skl-line short"></span>
+              </div>
+            </li>
+            <li class="activity-item">
+              <span class="skl skl-avatar"></span>
+              <div class="activity-body">
+                <span class="skl skl-line"></span>
+                <span class="skl skl-line short"></span>
+              </div>
+            </li>
+            <li class="activity-item">
+              <span class="skl skl-avatar"></span>
+              <div class="activity-body">
+                <span class="skl skl-line"></span>
+                <span class="skl skl-line short"></span>
+              </div>
+            </li>
+          </ul>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h2>Quick Actions</h2>
+              <p>Jump to the tools you use most.</p>
+            </div>
+          </div>
+
+          <div class="quick-links">
+            <a class="quick-link" href="users.html">
+              <strong>Manage Users</strong>
+              <span>Accounts, roles and status</span>
+            </a>
+            <a class="quick-link" href="meals.html">
+              <strong>Review Meals</strong>
+              <span>Member nutrition logs</span>
+            </a>
+            <a class="quick-link" href="workouts-log.html">
+              <strong>Workout Logs</strong>
+              <span>Completed training sessions</span>
+            </a>
+            <a class="quick-link" href="loyalty.html">
+              <strong>Loyalty &amp; Rewards</strong>
+              <span>Points, rewards and QR codes</span>
+            </a>
+            <a class="quick-link" href="analytics.html">
+              <strong>Analytics</strong>
+              <span>Weekly and all-time summaries</span>
+            </a>
+            <a class="quick-link" href="gym-settings.html">
+              <strong>Gym Settings</strong>
+              <span>Portal and gym configuration</span>
+            </a>
+          </div>
+
+          <p class="panel-note">
+            All figures are calculated live from the admin reporting API. No estimated or sample values are shown.
+          </p>
+        </div>
+
       </section>
 
     </main>
   </div>
 
   <script>
-    // SMART API SWITCHING
-    const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-    const API_BASE = isLocalhost 
-      ? 'http://localhost:5000/api' 
-      : 'https://nutrition-workout-system.onrender.com/api';
+    (function () {
+      const ADMIN_ROLES = ['admin', 'super_admin', 'gym_manager'];
 
-    const token = localStorage.getItem('token');
-    const user = JSON.parse(localStorage.getItem('user') || 'null');
+      // SMART API SWITCHING
+      const isLocalhost =
+        window.location.hostname === 'localhost' ||
+        window.location.hostname === '127.0.0.1';
 
-    // Auth guard
-    if (
-      !token ||
-      !user ||
-      !['admin', 'super_admin', 'gym_manager'].includes(user.role)
-    ) {
-      window.location.href = 'index.html';
-    }
+      const API_BASE = isLocalhost
+        ? 'http://localhost:5000/api'
+        : 'https://nutrition-workout-system.onrender.com/api';
 
-    // Admin info
-    document.getElementById('adminInfo').textContent =
-      (user.full_name || user.email) + ' | ' + user.role;
+      const token = localStorage.getItem('token');
+      let user = null;
 
-    // Logout
-    document.getElementById('logoutBtn').addEventListener('click', (e) => {
-      e.preventDefault();
-      localStorage.clear();
-      window.location.href = 'index.html';
-    });
-
-    // Load dashboard stats
-    async function loadStats() {
       try {
-        const res = await fetch(API_BASE + '/stats/dashboard', {
-          headers: {
-            'Authorization': 'Bearer ' + token
+        user = JSON.parse(localStorage.getItem('user') || 'null');
+      } catch (error) {
+        user = null;
+      }
+
+      // Auth guard
+      if (!token || !user || !ADMIN_ROLES.includes(user.role)) {
+        window.location.replace('index.html');
+        return;
+      }
+
+      // Admin info
+      document.getElementById('adminInfo').textContent =
+        (user.full_name || user.email || 'Admin') + ' | ' + user.role;
+
+      // Logout
+      document.getElementById('logoutBtn').addEventListener('click', function (event) {
+        event.preventDefault();
+        localStorage.clear();
+        window.location.replace('index.html');
+      });
+
+      const dashState = {
+        today: null,
+        analytics: null
+      };
+
+      const ICONS = {
+        meal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h16a8 8 0 0 1-16 0Z"/><path d="M2 10h20"/><path d="M9 6c0-1 .5-2 1.5-2"/><path d="M13 6c0-1 .5-2 1.5-2"/></svg>',
+        workout: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5 17.5 17.5"/><path d="m21 21-1-1"/><path d="m3 3 1 1"/><path d="m18 22 4-4"/><path d="m2 6 4-4"/><path d="m3 10 7-7"/><path d="m14 21 7-7"/></svg>',
+        reward: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg>'
+      };
+
+      function setText(id, value) {
+        const element = document.getElementById(id);
+        if (element) element.textContent = value;
+      }
+
+      function toNumber(value) {
+        if (value === null || value === undefined || value === '') return null;
+        const number = Number(value);
+        return Number.isFinite(number) ? number : null;
+      }
+
+      function formatNumber(value) {
+        const number = toNumber(value);
+        return number === null ? '\u2014' : number.toLocaleString();
+      }
+
+      function escapeHtml(value) {
+        return String(value === null || value === undefined ? '' : value).replace(
+          /[&<>"']/g,
+          function (character) {
+            return {
+              '&': '&amp;',
+              '<': '&lt;',
+              '>': '&gt;',
+              '"': '&quot;',
+              "'": '&#39;'
+            }[character];
           }
+        );
+      }
+
+      function capitalize(value) {
+        const text = String(value === null || value === undefined ? '' : value);
+        return text ? text.charAt(0).toUpperCase() + text.slice(1) : text;
+      }
+
+      async function getJson(path) {
+        const response = await fetch(API_BASE + path, {
+          headers: { Authorization: 'Bearer ' + token }
         });
 
-        const data = await res.json();
+        const text = await response.text();
+        let payload = {};
 
-        if (!res.ok) {
-          throw new Error(data.message || 'Failed');
+        try {
+          payload = text ? JSON.parse(text) : {};
+        } catch (error) {
+          payload = {};
         }
 
-        document.getElementById('statUsers').textContent =
-          data.total_users ?? 'â€”';
+        if (!response.ok) {
+          throw new Error(payload.message || 'Request failed (' + response.status + ')');
+        }
 
-        document.getElementById('statMeals').textContent =
-          data.meals_logged_today ?? 'â€”';
-
-        document.getElementById('statWorkouts').textContent =
-          data.workouts_completed ?? 'â€”';
-
-        document.getElementById('statQR').textContent =
-          data.qr_redeemed_today ?? 'â€”';
-
-      } catch (e) {
-        console.error('Dashboard stats error:', e);
-        document.getElementById('statUsers').textContent = 'â€”';
-        document.getElementById('statMeals').textContent = 'â€”';
-        document.getElementById('statWorkouts').textContent = 'â€”';
-        document.getElementById('statQR').textContent = 'â€”';
+        return payload;
       }
-    }
 
-    loadStats();
+      function unwrapList(payload, key) {
+        const body = payload && payload.data !== undefined ? payload.data : payload;
+
+        if (Array.isArray(body)) return body;
+        if (body && Array.isArray(body[key])) return body[key];
+
+        return [];
+      }
+
+      function relativeTime(value) {
+        if (!value) return '';
+
+        const date = new Date(value);
+        if (Number.isNaN(date.getTime())) return '';
+
+        const diff = Date.now() - date.getTime();
+
+        if (diff < 60000) return 'just now';
+
+        const minutes = Math.floor(diff / 60000);
+        if (minutes < 60) return minutes + 'm ago';
+
+        const hours = Math.floor(minutes / 60);
+        if (hours < 24) return hours + 'h ago';
+
+        const days = Math.floor(hours / 24);
+        if (days < 7) return days + 'd ago';
+
+        return date.toLocaleDateString(undefined, {
+          month: 'short',
+          day: 'numeric'
+        });
+      }
+
+      // ---------- Today's KPI + chart ----------
+      async function loadStats() {
+        try {
+          const data = await getJson('/stats/dashboard');
+          dashState.today = data;
+
+          document.getElementById('statUsers').textContent =
+            formatNumber(data.total_users);
+          document.getElementById('statMeals').textContent =
+            formatNumber(data.meals_logged_today);
+          document.getElementById('statWorkouts').textContent =
+            formatNumber(data.workouts_completed);
+          document.getElementById('statQR').textContent =
+            formatNumber(data.qr_redeemed_today);
+
+          renderTodayChart(data);
+          renderEngagement();
+        } catch (error) {
+          console.error('Dashboard stats error:', error);
+          dashState.today = null;
+
+          ['statUsers', 'statMeals', 'statWorkouts', 'statQR'].forEach(function (id) {
+            setText(id, '\u2014');
+          });
+
+          renderTodayChart(null);
+          renderEngagement();
+          throw error;
+        }
+      }
+
+      function renderTodayChart(data) {
+        const meals = data ? toNumber(data.meals_logged_today) : null;
+        const workouts = data ? toNumber(data.workouts_completed) : null;
+        const qr = data ? toNumber(data.qr_redeemed_today) : null;
+
+        setText('chartMeals', meals === null ? '\u2014' : meals.toLocaleString());
+        setText('chartWorkouts', workouts === null ? '\u2014' : workouts.toLocaleString());
+        setText('chartQR', qr === null ? '\u2014' : qr.toLocaleString());
+
+        const max = Math.max(meals || 0, workouts || 0, qr || 0);
+
+        function widthFor(value) {
+          if (!value || max <= 0) return '0%';
+          return Math.max((value / max) * 100, 5) + '%';
+        }
+
+        document.getElementById('barMealsFill').style.width = widthFor(meals);
+        document.getElementById('barWorkoutsFill').style.width = widthFor(workouts);
+        document.getElementById('barQRFill').style.width = widthFor(qr);
+
+        const foot = document.getElementById('chartFoot');
+
+        if (!data) {
+          foot.textContent = "Today's activity could not be loaded. Use Refresh to try again.";
+          return;
+        }
+
+        const total = (meals || 0) + (workouts || 0) + (qr || 0);
+
+        foot.textContent = total > 0
+          ? total.toLocaleString() + ' tracked interactions today across meals, workouts and reward redemptions.'
+          : 'No member interactions have been recorded yet today.';
+      }
+
+      // ---------- 7-day engagement ----------
+      async function loadAnalytics() {
+        try {
+          const data = await getJson('/stats/analytics');
+          dashState.analytics = data;
+
+          setText('anMeals7d', formatNumber(data.meals_logged_7d));
+          setText('anPoints', formatNumber(data.points_redeemed));
+          setText('anRewards', formatNumber(data.active_rewards));
+
+          renderEngagement();
+        } catch (error) {
+          console.error('Dashboard analytics error:', error);
+          dashState.analytics = null;
+
+          setText('anMeals7d', '\u2014');
+          setText('anPoints', '\u2014');
+          setText('anRewards', '\u2014');
+
+          renderEngagement();
+          throw error;
+        }
+      }
+
+      function renderEngagement() {
+        const ring = document.getElementById('engagementRing');
+        const active = dashState.analytics
+          ? toNumber(dashState.analytics.active_users_7d)
+          : null;
+        const total = dashState.today
+          ? toNumber(dashState.today.total_users)
+          : null;
+
+        if (active === null || total === null || total <= 0) {
+          ring.style.setProperty('--pct', 0);
+          setText('engagementRate', '\u2014');
+          setText('engagementCaption', 'no data');
+          setText('legendActive', '\u2014');
+          setText('legendTotal', formatNumber(total));
+          ring.setAttribute(
+            'aria-label',
+            'Not enough data to calculate member engagement.'
+          );
+          return;
+        }
+
+        const percent = Math.min(100, Math.round((active / total) * 100));
+
+        ring.style.setProperty('--pct', percent);
+        setText('engagementRate', percent + '%');
+        setText('engagementCaption', 'active in 7 days');
+        setText('legendActive', formatNumber(active));
+        setText('legendTotal', formatNumber(total));
+        ring.setAttribute(
+          'aria-label',
+          percent + '% of active accounts were seen in the last 7 days: ' +
+            active + ' of ' + total + '.'
+        );
+      }
+
+      // ---------- Recent activity ----------
+      async function loadActivity() {
+        const list = document.getElementById('activityList');
+
+        const results = await Promise.allSettled([
+          getJson('/meals/admin/logs?limit=8'),
+          getJson('/workouts/admin/logs?limit=8'),
+          getJson('/loyalty/admin/transactions?limit=8')
+        ]);
+
+        const items = [];
+        let failed = 0;
+
+        // Meals
+        if (results[0].status === 'fulfilled') {
+          unwrapList(results[0].value, 'logs').forEach(function (row) {
+            const calories = toNumber(row.calories);
+            const quantity = toNumber(row.quantity);
+            const meta = [];
+
+            if (row.meal_type) meta.push(capitalize(row.meal_type));
+            if (calories !== null) meta.push(calories.toLocaleString() + ' kcal');
+            if (quantity !== null) meta.push(quantity.toLocaleString() + '\u00d7 serving');
+
+            items.push({
+              kind: 'meal',
+              title: row.food_name || 'Meal logged',
+              meta: meta.join(' \u00b7 '),
+              member: row.full_name || row.email || 'Member',
+              time: row.created_at || row.log_date
+            });
+          });
+        } else {
+          failed += 1;
+        }
+
+        // Workouts
+        if (results[1].status === 'fulfilled') {
+          unwrapList(results[1].value, 'logs').forEach(function (row) {
+            const meta = [];
+            const duration = toNumber(row.duration_minutes);
+            const sets = toNumber(row.sets_completed);
+            const reps = row.reps_completed;
+            const weight = toNumber(row.weight_kg);
+
+            if (duration !== null && duration > 0) meta.push(duration.toLocaleString() + ' min');
+            if (sets !== null && sets > 0) meta.push(sets + ' sets');
+            if (reps !== null && reps !== undefined && String(reps).trim() !== '') {
+              meta.push(String(reps).trim() + ' reps');
+            }
+            if (weight !== null && weight > 0) meta.push(weight.toLocaleString() + ' kg');
+
+            items.push({
+              kind: 'workout',
+              title: row.exercise_name || 'Workout logged',
+              meta: meta.join(' \u00b7 '),
+              member: row.full_name || row.email || 'Member',
+              time: row.created_at || row.log_date
+            });
+          });
+        } else {
+          failed += 1;
+        }
+
+        // Loyalty
+        if (results[2].status === 'fulfilled') {
+          unwrapList(results[2].value, 'transactions').forEach(function (row) {
+            const points = toNumber(row.points);
+            const meta = [];
+
+            if (points !== null) meta.push(Math.abs(points).toLocaleString() + ' pts');
+            if (row.type) meta.push(capitalize(row.type));
+
+            items.push({
+              kind: 'reward',
+              title: row.description ||
+                (row.type === 'redeem' ? 'Reward redeemed' : 'Points earned'),
+              meta: meta.join(' \u00b7 '),
+              member: row.full_name || row.email || 'Member',
+              time: row.created_at
+            });
+          });
+        } else {
+          failed += 1;
+        }
+
+        items.sort(function (a, b) {
+          const timeA = new Date(a.time).getTime();
+          const timeB = new Date(b.time).getTime();
+          const safeA = Number.isNaN(timeA) ? 0 : timeA;
+          const safeB = Number.isNaN(timeB) ? 0 : timeB;
+          return safeB - safeA;
+        });
+
+        const latest = items.slice(0, 6);
+
+        if (failed === 3) {
+          list.innerHTML =
+            '<li class="activity-error">Recent activity is unavailable right now. Use Refresh to try again.</li>';
+          return;
+        }
+
+        if (!latest.length) {
+          list.innerHTML = failed > 0
+            ? '<li class="activity-error">Some activity sources could not be loaded. Use Refresh to try again.</li>'
+            : '<li class="activity-empty">No member activity has been recorded yet.</li>';
+          return;
+        }
+
+        list.innerHTML = latest.map(function (item) {
+          const meta = item.member + (item.meta ? ' \u00b7 ' + item.meta : '');
+          const time = relativeTime(item.time);
+
+          return '' +
+            '<li class="activity-item">' +
+              '<span class="activity-icon ' + item.kind + '" aria-hidden="true">' +
+                ICONS[item.kind] +
+              '</span>' +
+              '<div class="activity-body">' +
+                '<p class="activity-title">' + escapeHtml(item.title) + '</p>' +
+                '<p class="activity-meta">' + escapeHtml(meta) + '</p>' +
+              '</div>' +
+              (time ? '<span class="activity-time">' + escapeHtml(time) + '</span>' : '') +
+            '</li>';
+        }).join('');
+      }
+
+      // ---------- Refresh orchestration ----------
+      async function loadAll() {
+        const refreshButton = document.getElementById('refreshBtn');
+        refreshButton.disabled = true;
+        refreshButton.classList.add('is-loading');
+
+        const results = await Promise.allSettled([
+          loadStats(),
+          loadAnalytics(),
+          loadActivity()
+        ]);
+
+        const failed = results.filter(function (result) {
+          return result.status === 'rejected';
+        }).length;
+
+        setText(
+          'lastUpdated',
+          failed > 0
+            ? 'Some data could not be refreshed'
+            : 'Updated ' + new Date().toLocaleTimeString([], {
+                hour: '2-digit',
+                minute: '2-digit'
+              })
+        );
+
+        refreshButton.disabled = false;
+        refreshButton.classList.remove('is-loading');
+      }
+
+      document.getElementById('refreshBtn').addEventListener('click', loadAll);
+
+      loadAll();
+    })();
   </script>
 </body>
 </html>
-
