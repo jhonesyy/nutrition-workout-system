@@ -141,6 +141,61 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  async function loadConfig() {
+    saveButton.disabled = true;
+
+    try {
+      const response = await fetch(
+        `${BACKEND_URL}/api/ai/admin/config`,
+        { headers }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok || !data.success || !data.data) {
+        throw new Error(data.message || 'Failed to load AI configuration.');
+      }
+
+      const config = data.data;
+      const defaultProvider = String(
+        config.default_provider || ''
+      ).toLowerCase();
+
+      const enabledProviders = Array.isArray(config.enabled_providers)
+        ? config.enabled_providers.map(provider =>
+            String(provider).toLowerCase()
+          )
+        : [];
+
+      if (
+        !VALID_PROVIDERS.includes(defaultProvider) ||
+        enabledProviders.length === 0 ||
+        !enabledProviders.includes(defaultProvider) ||
+        enabledProviders.some(provider =>
+          !VALID_PROVIDERS.includes(provider)
+        )
+      ) {
+        throw new Error('The saved AI configuration is invalid.');
+      }
+
+      document.getElementById('default-provider').value = defaultProvider;
+
+      document.querySelectorAll(
+        'input[name="enabled_providers"]'
+      ).forEach(checkbox => {
+        checkbox.checked = enabledProviders.includes(checkbox.value);
+      });
+
+      saveButton.disabled = false;
+    } catch (error) {
+      console.error('Error loading AI configuration:', error);
+
+      messageElement.className = 'message error';
+      messageElement.textContent =
+        `Unable to load saved AI configuration: ${error.message}`;
+      messageElement.style.display = 'block';
+    }
+  }
   async function loadMetrics() {
     showMetricsMessage('Loading provider metrics...');
 
@@ -240,5 +295,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
+  loadConfig();
   loadMetrics();
 });

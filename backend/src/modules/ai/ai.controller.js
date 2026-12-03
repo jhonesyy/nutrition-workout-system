@@ -379,30 +379,50 @@ exports.getAIMetrics = async (req, res) => {
 // ======================
 // POST /api/ai/admin/config
 // ======================
+exports.getAIConfig = async (req, res) => {
+  try {
+    const config = await aiOrchestrator.getConfig({ strict: true });
+
+    return success(res, {
+      default_provider: config.default_provider || 'custom',
+      enabled_providers: String(
+        config.enabled_providers || 'custom,groq,cloudflare'
+      ).split(',').map((provider) => provider.trim()).filter(Boolean)
+    });
+  } catch (err) {
+    console.error('Get AI Config Error:', err.message);
+    return error(res, 'Failed to retrieve AI configuration');
+  }
+};
+
 exports.updateAIConfig = async (req, res) => {
   try {
     const { default_provider, enabled_providers } = req.body;
-
     const validProviders = ['custom', 'groq', 'cloudflare'];
 
-    if (default_provider && !validProviders.includes(default_provider)) {
-      return badRequest(res, 'Invalid default provider');
+    if (!validProviders.includes(default_provider)) {
+      return badRequest(res, 'A valid default_provider is required');
     }
 
-    if (enabled_providers) {
-      if (!Array.isArray(enabled_providers)) {
-        return badRequest(res, 'enabled_providers must be an array');
-      }
+    if (!Array.isArray(enabled_providers) || enabled_providers.length === 0) {
+      return badRequest(res, 'enabled_providers must be a non-empty array');
+    }
 
-      const invalid = enabled_providers.filter((p) => !validProviders.includes(p));
-      if (invalid.length > 0) {
-        return badRequest(res, `Invalid providers: ${invalid.join(', ')}`);
-      }
+    const invalid = enabled_providers.filter(
+      (provider) => !validProviders.includes(provider)
+    );
+
+    if (invalid.length > 0) {
+      return badRequest(res, `Invalid providers: ${invalid.join(', ')}`);
+    }
+
+    if (!enabled_providers.includes(default_provider)) {
+      return badRequest(res, 'The default provider must be enabled');
     }
 
     await aiOrchestrator.updateConfig(
-      default_provider || 'custom',
-      enabled_providers ? enabled_providers.join(',') : 'custom,groq,cloudflare'
+      default_provider,
+      [...new Set(enabled_providers)].join(',')
     );
 
     return success(res, null, 'AI configuration updated successfully');

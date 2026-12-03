@@ -39,6 +39,7 @@ router.get('/history/:conversation_id', aiController.getHistory);
 // ADMIN MANAGEMENT ROUTES (ADMIN ACCESS ONLY)
 // ==========================================
 router.get('/admin/metrics', authorizeRoles('admin', 'super_admin'), aiController.getAIMetrics);
+router.get('/admin/config', authorizeRoles('admin', 'super_admin'), aiController.getAIConfig);
 router.post('/admin/config', authorizeRoles('admin', 'super_admin'), aiController.updateAIConfig);
 
 module.exports = router;

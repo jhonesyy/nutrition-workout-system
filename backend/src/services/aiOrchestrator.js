@@ -136,7 +136,7 @@ async function trackMetrics(provider, responseTimeMs, isSuccess) {
 // DATABASE CONFIGURATION
 // ============================================================
 
-async function getConfig() {
+async function getConfig({ strict = false } = {}) {
   try {
     const result = await pool.query(
       'SELECT config_key, config_value FROM ai_config'
@@ -151,6 +151,10 @@ async function getConfig() {
     return config;
   } catch (error) {
     console.error('[AI Config] Database config unavailable:', error.message);
+
+    if (strict) {
+      throw error;
+    }
 
     return {
       default_provider: 'custom',
@@ -718,9 +722,17 @@ async function routeAIRequest(
   ) {
     targetProvider = requested;
   } else {
-    targetProvider = ['custom', 'groq', 'cloudflare'].find(provider =>
-      enabledProviders.includes(provider)
-    );
+    const savedDefault = String(config.default_provider || '')
+      .trim()
+      .toLowerCase();
+
+    targetProvider =
+      VALID_PROVIDERS.includes(savedDefault) &&
+      enabledProviders.includes(savedDefault)
+        ? savedDefault
+        : ['custom', 'groq', 'cloudflare'].find(provider =>
+            enabledProviders.includes(provider)
+          );
   }
 
   const fallbackOrder = ['custom', 'groq', 'cloudflare'];
@@ -1116,5 +1128,6 @@ module.exports = {
   routeSystemAIRequest,
   compareProviders,
   getMetrics,
+  getConfig,
   updateConfig
 };
