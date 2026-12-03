@@ -2,7 +2,6 @@
 const axios = require('axios');
 const pool = require('../config/db');
 const Groq = require('groq-sdk');
-const { GoogleGenerativeAI } = require('@google/generative-ai');
 
 // ============================================================
 // AI CLIENT INITIALIZATION
@@ -12,9 +11,6 @@ const groq = process.env.GROQ_API_KEY
   ? new Groq({ apiKey: process.env.GROQ_API_KEY })
   : null;
 
-const genAI = process.env.GEMINI_API_KEY
-  ? new GoogleGenerativeAI(process.env.GEMINI_API_KEY)
-  : null;
 
 const CLOUDFLARE_ACCOUNT_ID = process.env.CLOUDFLARE_ACCOUNT_ID || '';
 const CLOUDFLARE_API_TOKEN = process.env.CLOUDFLARE_API_TOKEN || '';
@@ -97,8 +93,6 @@ const PYTHON_AI_ENDPOINTS = [
 const GROQ_MODEL =
   process.env.GROQ_MODEL || 'llama-3.3-70b-versatile';
 
-const GEMINI_MODEL =
-  process.env.GEMINI_MODEL || 'gemini-2.5-flash';
 
 const DEFAULT_TIMEOUT_MS =
   Number(process.env.AI_TIMEOUT_MS) || 30000;
@@ -596,78 +590,7 @@ async function executeGroq(message, history, userContext = {}) {
 // 3. GEMINI
 // ============================================================
 
-async function executeGemini(message, history, userContext = {}) {
-  const startTime = Date.now();
 
-  if (!genAI) {
-    return {
-      provider: 'gemini',
-      success: false,
-      error: 'Gemini API key not configured.'
-    };
-  }
-
-  try {
-    const model = genAI.getGenerativeModel({
-      model: GEMINI_MODEL,
-      systemInstruction: buildPersonaSystemPrompt(userContext)
-    });
-
-    const normalizedHistory = normalizeHistory(history);
-
-    const chat = model.startChat({
-      history: normalizedHistory.map(item => ({
-        role: item.role === 'user' ? 'user' : 'model',
-        parts: [{ text: item.content }]
-      })),
-      generationConfig: {
-        temperature: 0.5,
-        maxOutputTokens: 1024
-      }
-    });
-
-    const result = await chat.sendMessage(message);
-
-    const responseTime = Date.now() - startTime;
-
-    const rawText = result.response.text()?.trim();
-
-    const quality = validateResponse(rawText);
-
-    if (!quality.valid) {
-      await trackMetrics('gemini', responseTime, false);
-
-      return {
-        provider: 'gemini',
-        success: false,
-        error: quality.reason
-      };
-    }
-
-    await trackMetrics('gemini', responseTime, true);
-
-    return {
-      provider: 'gemini',
-      response: quality.response,
-      model: GEMINI_MODEL,
-      responseTimeMs: responseTime,
-      success: true
-    };
-
-  } catch (error) {
-    const responseTime = Date.now() - startTime;
-
-    await trackMetrics('gemini', responseTime, false);
-
-    console.error(`[Gemini Error]: ${error.message}`);
-
-    return {
-      provider: 'gemini',
-      success: false,
-      error: error.message || 'Gemini API request failed.'
-    };
-  }
-}
 
 // ============================================================
 // PROVIDER EXECUTION
@@ -1058,73 +981,7 @@ async function executeSystemGroq(message, history, sourceContext) {
   }
 }
 
-async function executeSystemGemini(message, history, sourceContext) {
-  const startTime = Date.now();
 
-  if (!genAI) {
-    return {
-      provider: 'gemini',
-      success: false,
-      error: 'Gemini API key not configured.'
-    };
-  }
-
-  try {
-    const model = genAI.getGenerativeModel({
-      model: GEMINI_MODEL,
-      systemInstruction: buildSystemModePrompt(sourceContext)
-    });
-
-    const normalizedHistory = normalizeHistory(history);
-
-    const chat = model.startChat({
-      history: normalizedHistory.map(item => ({
-        role: item.role === 'user' ? 'user' : 'model',
-        parts: [{ text: item.content }]
-      })),
-      generationConfig: {
-        temperature: 0.3,
-        maxOutputTokens: 2048
-      }
-    });
-
-    const result = await chat.sendMessage(message);
-    const responseTime = Date.now() - startTime;
-    const rawText = result.response.text()?.trim();
-    const quality = validateResponse(rawText);
-
-    if (!quality.valid) {
-      await trackMetrics('gemini', responseTime, false);
-
-      return {
-        provider: 'gemini',
-        success: false,
-        error: quality.reason
-      };
-    }
-
-    await trackMetrics('gemini', responseTime, true);
-
-    return {
-      provider: 'gemini',
-      response: quality.response,
-      model: GEMINI_MODEL,
-      responseTimeMs: responseTime,
-      success: true
-    };
-  } catch (error) {
-    const responseTime = Date.now() - startTime;
-    await trackMetrics('gemini', responseTime, false);
-
-    console.error('[System Mode Gemini Error]:', error.message);
-
-    return {
-      provider: 'gemini',
-      success: false,
-      error: error.message || 'System Mode Gemini request failed.'
-    };
-  }
-}
 
 async function executeSystemCloudflare(message, history, sourceContext) {
   const startTime = Date.now();

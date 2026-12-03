@@ -1,7 +1,6 @@
 require('dotenv').config();
 
 const Groq = require('groq-sdk');
-const { GoogleGenerativeAI } = require('@google/generative-ai');
 const pool = require('../config/db');
 
 
@@ -19,12 +18,9 @@ const CLOUDFLARE_ACCOUNT_ID = process.env.CLOUDFLARE_ACCOUNT_ID || '';
 const CLOUDFLARE_API_TOKEN = process.env.CLOUDFLARE_API_TOKEN || '';
 const CLOUDFLARE_MODEL =
   process.env.CLOUDFLARE_MODEL || '@cf/meta/llama-3.1-8b-instruct-fast';
-const genAI = process.env.GEMINI_API_KEY ? new GoogleGenerativeAI(process.env.GEMINI_API_KEY) : null;
 
 // Prefer qwen first — gpt-oss models often fail strict JSON validation on free tier
 const GROQ_MODELS = ['qwen/qwen3.8-27b', 'openai/gpt-oss-20b', 'openai/gpt-oss-120b'];
-// Gemini 2.5 family is gone for new users
-const GEMINI_MODELS = ['gemini-3.8-flash', 'gemini-3.5-flash-lite'];
 
 // ============================================================
 // CONSTANTS
@@ -82,18 +78,6 @@ function parseAIJson(text) {
   catch (e) { throw new Error(`AI returned invalid JSON: ${e.message}`); }
 }
 
-function sanitizeSchemaForGemini(schema) {
-  if (Array.isArray(schema)) return schema.map(sanitizeSchemaForGemini);
-  if (schema && typeof schema === 'object') {
-    const out = {};
-    for (const [k, v] of Object.entries(schema)) {
-      if (k === 'additionalProperties' || k === '$schema' || k === 'definitions' || k === 'strict') continue;
-      out[k] = sanitizeSchemaForGemini(v);
-    }
-    return out;
-  }
-  return schema;
-}
 
 function normalizeWorkoutPlanShape(raw) {
   if (!raw || typeof raw !== 'object') return raw;
