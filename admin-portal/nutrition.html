@@ -285,324 +285,6 @@
       .allergen-review-actions button { width: 100%; }
     }
   </style>
-<style id="allergen-review-ui-overrides">
-/* =========================================
-   NUTRIFIT - ALLERGEN REVIEW QUEUE UI
-========================================= */
-
-#allergenReviewSection {
-  color: #253329;
-}
-
-#allergenReviewTabs {
-  gap: 10px !important;
-  margin: 18px 0 20px !important;
-}
-
-#allergenReviewTabs button {
-  min-height: 42px;
-  padding: 9px 17px;
-  border-radius: 10px;
-  font-size: 13px;
-  font-weight: 600;
-  transition: background .18s ease, border-color .18s ease;
-}
-
-#allergenReviewTabs button.btn-dark {
-  background: #285b36;
-  border-color: #285b36;
-  color: #fff;
-}
-
-#allergenReviewTabs button:not(.btn-dark) {
-  background: #fff;
-  border: 1px solid #d8e0d9;
-  color: #435448;
-}
-
-#allergenReviewTabs button:not(.btn-dark):hover {
-  background: #f1f6f1;
-  border-color: #9bb4a0;
-}
-
-#allergenPendingList,
-#allergenHistoryList {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 15px;
-}
-
-.allergen-review-card {
-  width: 100%;
-  margin: 0 0 15px !important;
-  overflow: hidden;
-  border: 1px solid #dce5dd !important;
-  border-radius: 14px !important;
-  background: #fff;
-  box-shadow: 0 2px 8px rgba(30, 55, 35, .045);
-  transition: box-shadow .18s ease, border-color .18s ease;
-}
-
-.allergen-review-card:hover {
-  border-color: #b9cdbd !important;
-  box-shadow: 0 5px 16px rgba(30, 55, 35, .075);
-}
-
-.allergen-review-card .card-body {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 0;
-  padding: 20px 22px;
-}
-
-/* Food heading */
-.allergen-review-card .card-body > .d-flex:first-child {
-  gap: 12px;
-  align-items: center !important;
-  margin-bottom: 15px;
-}
-
-.allergen-review-card h5 {
-  margin: 0 0 5px !important;
-  color: #203c29;
-  font-size: 17px;
-  font-weight: 700;
-  line-height: 1.35;
-}
-
-.allergen-review-card .small.text-muted {
-  color: #68776c !important;
-  font-size: 13px;
-  line-height: 1.6;
-}
-
-/* Status badge */
-.allergen-review-status {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: fit-content;
-  min-height: 29px;
-  padding: 5px 11px;
-  border: 1px solid #ead9a9;
-  border-radius: 999px;
-  background: #fff7df;
-  color: #80600b;
-  font-size: 12px;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.allergen-review-status.approved {
-  border-color: #b9dfc2;
-  background: #eaf7ed;
-  color: #246538;
-}
-
-.allergen-review-status.corrected {
-  border-color: #b9d6ee;
-  background: #edf6ff;
-  color: #205b8b;
-}
-
-.allergen-review-status.rejected {
-  border-color: #efc3c3;
-  background: #fff0f0;
-  color: #a33333;
-}
-
-/* Classification information panels */
-.allergen-review-card .mt-3:has(> .fw-semibold) {
-  margin-top: 12px !important;
-  padding: 13px 15px;
-  border: 1px solid #e7ece7;
-  border-radius: 10px;
-  background: #f8faf8;
-}
-
-.allergen-review-card .fw-semibold {
-  margin-bottom: 8px !important;
-  color: #344b39;
-  font-size: 13px;
-  font-weight: 700;
-}
-
-.allergen-review-card .mt-3:has(> .fw-semibold) .text-danger {
-  color: #a33434 !important;
-}
-
-.allergen-review-card .mt-3:has(> .fw-semibold) .text-warning {
-  color: #8a6414 !important;
-}
-
-/* Classification tags */
-.allergen-review-card .badge {
-  display: inline-flex;
-  align-items: center;
-  margin: 2px 4px 2px 0;
-  padding: 6px 10px;
-  border-radius: 7px;
-  font-size: 12px;
-  font-weight: 600;
-}
-
-/* Source and ingredient information */
-.allergen-review-card .card-body > .small.text-muted {
-  display: block;
-  margin-top: 13px;
-  padding: 10px 12px;
-  border-left: 3px solid #b7c9ba;
-  border-radius: 0 7px 7px 0;
-  background: #f5f8f5;
-  color: #657268 !important;
-}
-
-/* Action buttons */
-.allergen-review-card .mt-3.d-flex {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 9px !important;
-  margin-top: 16px !important;
-}
-
-.allergen-review-card button {
-  min-height: 39px;
-  padding: 8px 15px;
-  border-radius: 9px;
-  font-size: 13px;
-  font-weight: 600;
-  transition: background .15s ease, transform .15s ease;
-}
-
-.allergen-review-card button:hover {
-  transform: translateY(-1px);
-}
-
-.allergen-review-card button.btn-success {
-  border-color: #285b36;
-  background: #285b36;
-  color: #fff;
-}
-
-.allergen-review-card button.btn-success:hover {
-  background: #204a2c;
-}
-
-.allergen-review-card button.btn-outline-danger {
-  border-color: #e2bcbc;
-  color: #a33b3b;
-}
-
-.allergen-review-card button.btn-outline-danger:hover {
-  background: #fff1f1;
-}
-
-.allergen-review-card button.btn-outline-primary {
-  border-color: #b9cdbd;
-  color: #285b36;
-}
-
-.allergen-review-card button.btn-outline-primary:hover {
-  border-color: #285b36;
-  background: #edf5ef;
-}
-
-/* Correction editor */
-.allergen-review-card #correction-editor-1,
-.allergen-review-card [id^="correction-editor-"] {
-  margin-top: 16px !important;
-  padding: 18px !important;
-  border: 1px solid #d7e4d9 !important;
-  border-radius: 12px !important;
-  background: #f7faf7;
-}
-
-.allergen-review-card label {
-  color: #344b39;
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.allergen-review-card textarea {
-  width: 100%;
-  min-height: 76px;
-  padding: 10px 12px;
-  border: 1px solid #ccd8ce;
-  border-radius: 8px;
-  background: #fff;
-  font-size: 14px;
-  line-height: 1.5;
-  resize: vertical;
-}
-
-.allergen-review-card textarea:focus {
-  border-color: #548b60;
-  outline: 3px solid rgba(84, 139, 96, .13);
-}
-
-.allergen-review-card .form-text {
-  margin-top: 6px;
-  color: #718074;
-  font-size: 12px;
-  line-height: 1.5;
-}
-
-.allergen-review-card .form-check {
-  display: flex;
-  align-items: flex-start;
-  gap: 9px;
-}
-
-.allergen-review-card .form-check-input {
-  flex: 0 0 auto;
-  margin-top: 3px;
-}
-
-.allergen-review-card .form-check-label {
-  line-height: 1.5;
-}
-
-/* Empty state */
-.allergen-review-empty {
-  padding: 30px 20px;
-  border: 1px dashed #cbd8cd;
-  border-radius: 12px;
-  background: #f8faf8;
-  color: #68776c;
-  font-size: 14px;
-  text-align: center;
-}
-
-/* Small screens */
-@media (max-width: 600px) {
-  .allergen-review-card .card-body {
-    padding: 15px;
-  }
-
-  .allergen-review-card .card-body > .d-flex:first-child {
-    align-items: flex-start !important;
-    flex-direction: column;
-  }
-
-  .allergen-review-card .mt-3.d-flex {
-    display: grid !important;
-    grid-template-columns: 1fr 1fr;
-  }
-
-  .allergen-review-card .mt-3.d-flex button {
-    width: 100%;
-  }
-
-  .allergen-review-card .mt-3.d-flex button:first-child {
-    grid-column: 1 / -1;
-  }
-
-  #allergenReviewTabs button {
-    flex: 1 1 auto;
-  }
-}
-</style>
 </head>
 
 <body>
@@ -1086,16 +768,6 @@
       allergenReviewSection.style.display = '';
     }
 
-    function isCompletedAllergenReview(item) {
-      const status = String(item?.status || 'pending').toLowerCase();
-
-      return [
-        'approved',
-        'corrected',
-        'rejected',
-        'already_reviewed'
-      ].includes(status);
-    }
     function getReviewStatusLabel(item) {
       const status = String(item.status || 'pending').toLowerCase();
 
@@ -1167,265 +839,290 @@
       `;
     }
 
+    function renderAllergenReviewCard(item) {
+      const id = Number(item.id);
+
+      const suggested = Array.isArray(item.suggested)
+        ? item.suggested
+        : [];
+
+      const existingTags = Array.isArray(item.existing_allergen_tags)
+        ? item.existing_allergen_tags
+        : [];
+
+      const warnings = Array.isArray(item.warnings)
+        ? item.warnings
+        : [];
+
+      const conflicts = Array.isArray(item.conflicts)
+        ? item.conflicts
+        : [];
+
+      const missing = Array.isArray(item.missing_from_existing)
+        ? item.missing_from_existing
+        : [];
+
+      /*
+       * Approved and rejected records are locked.
+       * Corrected records with unresolved conflicts can be reviewed again.
+       */
+      const status = String(item.status || 'pending').toLowerCase();
+
+      const reviewLocked =
+        ['approved', 'rejected'].includes(status) ||
+        (
+          status === 'corrected' &&
+          !conflicts.length &&
+          !missing.length
+        );
+
+      const suggestedDetails = suggested.length
+        ? `
+          <ul style="margin:6px 0 0;padding-left:20px;">
+            ${suggested.map(suggestion => `
+              <li>
+                <strong>${escapeHtml(suggestion.tag)}</strong>
+                - ${escapeHtml(suggestion.confidence || 'Unknown confidence')}
+                ${Array.isArray(suggestion.reasons) && suggestion.reasons.length
+                  ? `<ul style="padding-left:20px;">
+                      ${suggestion.reasons.map(reason =>
+                        `<li>${escapeHtml(reason)}</li>`
+                      ).join('')}
+                    </ul>`
+                  : ''}
+              </li>
+            `).join('')}
+          </ul>
+        `
+        : '<p>No suggestions available.</p>';
+
+      return `
+        <article class="allergen-review-card" data-review-id="${id}">
+          <h3>${escapeHtml(item.name || 'Unnamed food')}</h3>
+
+          <div class="allergen-review-meta">
+            Food ID: ${id}
+            |
+            Brand: ${escapeHtml(item.brand || 'No brand')}
+            |
+            Serving: ${escapeHtml(item.serving_size || 'Not specified')}
+          </div>
+
+          ${getReviewStatusLabel(item)}
+
+          <div class="allergen-review-grid">
+            <div class="allergen-review-panel">
+              <strong>Existing classifications</strong>
+              ${renderTagList(existingTags)}
+            </div>
+
+            <div class="allergen-review-panel">
+              <strong>Suggested classifications</strong>
+              ${suggestedDetails}
+            </div>
+          </div>
+
+          <div class="allergen-review-panel">
+            <strong>Suggestion source</strong>
+            <p>
+              ${escapeHtml(
+                item.suggestion_source ||
+                'Food name and brand only'
+              )}
+            </p>
+            <p>
+              Actual ingredients available in database:
+              <strong>${item.ingredients_available ? 'Yes' : 'No'}</strong>
+            </p>
+          </div>
+
+          ${missing.length ? `
+            <div class="allergen-review-warnings">
+              <strong>Suggested classifications missing from existing tags</strong>
+              ${renderStringList(missing)}
+            </div>
+          ` : ''}
+
+          ${warnings.length ? `
+            <div class="allergen-review-warnings">
+              <strong>Warnings</strong>
+              ${renderStringList(warnings)}
+            </div>
+          ` : ''}
+
+          ${conflicts.length ? `
+            <div class="allergen-review-conflicts">
+              <strong>Conflicts requiring attention</strong>
+              ${renderStringList(conflicts)}
+            </div>
+          ` : ''}
+
+          <div class="allergen-review-panel" style="margin-top:12px;">
+            <strong>Previous review</strong>
+            ${renderLastReview(item.last_review)}
+          </div>
+
+          <div class="allergen-review-verification">
+            <strong>Before confirming:</strong>
+            Check the actual product ingredient list and cross-contact
+            information. The suggestion engine only uses food name and brand.
+            Confirming automatically merges existing and suggested tags.
+          </div>
+
+          <label for="review-notes-${id}">
+            Review notes (optional)
+          </label>
+
+          <textarea
+            id="review-notes-${id}"
+            class="allergen-review-notes"
+            maxlength="2000"
+            placeholder="Optional verification notes..."
+            ${reviewLocked ? 'disabled' : ''}
+          ></textarea>
+
+          <div
+            id="correction-editor-${id}"
+            class="allergen-review-panel"
+            style="display:none;margin-top:12px;"
+          >
+            <strong>Correct final allergen classifications</strong>
+
+            <p>
+              Enter the complete final classification list.
+              Separate tags with commas. Do not include allergen_reviewed;
+              the backend adds that marker automatically.
+            </p>
+
+            <label for="correction-tags-${id}">
+              Final classifications
+            </label>
+
+            <textarea
+              id="correction-tags-${id}"
+              rows="3"
+              placeholder="Example: milk, egg, soy"
+              ${reviewLocked ? 'disabled' : ''}
+            >${escapeHtml(existingTags.filter(tag =>
+              String(tag).toLowerCase() !== 'allergen_reviewed'
+            ).join(', '))}</textarea>
+
+            <label style="display:flex;gap:8px;align-items:flex-start;margin-top:10px;">
+              <input
+                type="checkbox"
+                id="correction-confirm-${id}"
+                ${reviewLocked ? 'disabled' : ''}
+              />
+              I checked the actual product ingredients and cross-contact
+              information. These are the complete and accurate final
+              classifications.
+            </label>
+
+            <p>
+              Enter "none" only if you verified that the food has no relevant
+              allergens and no relevant cross-contact risk.
+            </p>
+
+            <button
+              type="button"
+              class="btn apply-button"
+              data-review-action="corrected"
+              data-review-id="${id}"
+              ${reviewLocked ? 'disabled' : ''}
+            >
+              Save Corrected Classifications
+            </button>
+          </div>
+
+          <div class="allergen-review-actions">
+            <button
+              type="button"
+              class="btn"
+              data-review-toggle="${id}"
+              ${reviewLocked ? 'disabled' : ''}
+            >
+              Correct Classification
+            </button>
+
+            <button
+              type="button"
+              class="btn apply-button"
+              data-review-action="approved"
+              data-review-id="${id}"
+              ${reviewLocked ? 'disabled' : ''}
+            >
+              I Verified - Apply Allergens
+            </button>
+
+            <button
+              type="button"
+              class="btn reject-button"
+              data-review-action="rejected"
+              data-review-id="${id}"
+              ${reviewLocked ? 'disabled' : ''}
+            >
+              Reject Suggestions
+            </button>
+          </div>
+
+          <div
+            class="allergen-review-message"
+            id="review-message-${id}"
+          ></div>
+        </article>
+      `;
+    }
+
+    function isCompletedAllergenReview(item) {
+      const status = String(item.status || 'pending').toLowerCase();
+
+      const conflicts = Array.isArray(item.conflicts)
+        ? item.conflicts
+        : [];
+
+      const missing = Array.isArray(item.missing_from_existing)
+        ? item.missing_from_existing
+        : [];
+
+      if (['approved', 'rejected', 'already_reviewed'].includes(status)) {
+        return true;
+      }
+
+      if (
+        status === 'corrected' &&
+        conflicts.length === 0 &&
+        missing.length === 0
+      ) {
+        return true;
+      }
+
+      return false;
+    }
+
     function setAllergenReviewTab(tab) {
-  const pendingList = document.getElementById('allergenPendingList');
-  const historyList = document.getElementById('allergenHistoryList');
+      if (!['pending', 'history'].includes(tab)) return;
 
-  if (!pendingList || !historyList) return;
+      activeAllergenTab = tab;
 
-  activeAllergenTab = tab === 'history' ? 'history' : 'pending';
+      const pendingList = document.getElementById('allergenPendingList');
+      const historyList = document.getElementById('allergenHistoryList');
 
-  pendingList.style.display =
-    activeAllergenTab === 'pending' ? '' : 'none';
+      const buttons = document.querySelectorAll(
+        '#allergenReviewTabs [data-review-tab]'
+      );
 
-  historyList.style.display =
-    activeAllergenTab === 'history' ? '' : 'none';
+      pendingList.style.display = tab === 'pending' ? '' : 'none';
+      historyList.style.display = tab === 'history' ? '' : 'none';
 
-  document.querySelectorAll(
-    '#allergenReviewTabs [data-review-tab]'
-  ).forEach(button => {
-    const active =
-      button.dataset.reviewTab === activeAllergenTab;
+      buttons.forEach(button => {
+        const active = button.dataset.reviewTab === tab;
 
-    button.classList.toggle('btn-dark', active);
-    button.setAttribute('aria-pressed', String(active));
-  });
-}
+        button.classList.toggle('btn-dark', active);
+        button.setAttribute('aria-pressed', String(active));
+      });
+    }
 
-function renderAllergenReviewCard(item, historyMode = false) {
-  const id = Number(item.id);
-  const status = String(item.status || 'pending').toLowerCase();
-
-  const existingTags = Array.isArray(item.existing_allergen_tags)
-    ? item.existing_allergen_tags.filter(tag =>
-        String(tag).toLowerCase() !== 'allergen_reviewed'
-      )
-    : [];
-
-  const suggestedTags = Array.isArray(item.suggested_tags)
-    ? item.suggested_tags
-    : Array.isArray(item.suggested)
-      ? item.suggested.map(entry =>
-          typeof entry === 'string' ? entry : entry.tag
-        ).filter(Boolean)
-      : [];
-
-  const conflicts = Array.isArray(item.conflicts)
-    ? item.conflicts
-    : [];
-
-  const missing = Array.isArray(item.missing_from_existing)
-    ? item.missing_from_existing
-    : [];
-
-  const warnings = Array.isArray(item.warnings)
-    ? item.warnings
-    : [];
-
-  const lastReview = item.last_review || null;
-
-  const reviewLocked = !historyMode && (
-    ['approved', 'rejected'].includes(status) ||
-    (
-      status === 'corrected' &&
-      !conflicts.length &&
-      !missing.length
-    )
-  );
-
-  const editorTags = existingTags.join(', ');
-  const editorNotes = lastReview?.notes || '';
-
-  const cardTitle = `
-    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
-      <div>
-        <h5 class="mb-1">${escapeHtml(item.name || 'Unnamed food')}</h5>
-        <div class="small text-muted">
-          Brand: ${escapeHtml(item.brand || 'No brand')}
-          | Serving: ${escapeHtml(item.serving_size || 'Not specified')}
-        </div>
-      </div>
-      ${getReviewStatusLabel(item)}
-    </div>
-  `;
-
-  const classificationDetails = `
-    <div class="mt-3">
-      <div class="fw-semibold mb-1">Existing classifications</div>
-      ${renderTagList(existingTags)}
-    </div>
-
-    <div class="mt-3">
-      <div class="fw-semibold mb-1">Suggested classifications</div>
-      ${renderTagList(suggestedTags)}
-    </div>
-
-    ${conflicts.length ? `
-      <div class="mt-3">
-        <div class="fw-semibold text-danger mb-1">Conflicts</div>
-        ${renderStringList(conflicts)}
-      </div>
-    ` : ''}
-
-    ${missing.length ? `
-      <div class="mt-3">
-        <div class="fw-semibold text-warning mb-1">Missing classifications</div>
-        ${renderStringList(missing)}
-      </div>
-    ` : ''}
-
-    ${warnings.length ? `
-      <div class="mt-3">
-        <div class="fw-semibold mb-1">Warnings</div>
-        ${renderStringList(warnings)}
-      </div>
-    ` : ''}
-
-    <div class="small text-muted mt-3">
-      Suggestion source: ${escapeHtml(item.suggestion_source || 'Not specified')}
-      <br>
-      Actual ingredients available in database:
-      ${item.ingredients_available ? 'Yes' : 'No'}
-    </div>
-  `;
-
-  const historyDetails = historyMode && lastReview
-    ? `<div class="mt-3">${renderLastReview(lastReview)}</div>`
-    : '';
-
-  const editor = `
-    <div
-      id="correction-editor-${id}"
-      class="mt-3 p-3 border rounded"
-      style="display:none;"
-    >
-      <label class="form-label" for="correction-tags-${id}">
-        Verified allergen classifications
-      </label>
-
-      <textarea
-        id="correction-tags-${id}"
-        class="form-control"
-        rows="3"
-        placeholder="Example: milk, eggs, soy"
-      >${escapeHtml(editorTags)}</textarea>
-
-      <div class="form-text">
-        Enter comma-separated classifications. Use none only when verified
-        that no listed allergens are present.
-      </div>
-
-      <label class="form-label mt-3" for="review-notes-${id}">
-        Review notes
-      </label>
-
-      <textarea
-        id="review-notes-${id}"
-        class="form-control"
-        rows="2"
-        placeholder="Optional verification notes"
-      >${escapeHtml(editorNotes)}</textarea>
-
-      <div class="form-check mt-3">
-        <input
-          class="form-check-input"
-          type="checkbox"
-          id="correction-confirm-${id}"
-        >
-        <label class="form-check-label" for="correction-confirm-${id}">
-          I verified these classifications against the actual ingredient
-          and cross-contact information.
-        </label>
-      </div>
-
-      <div class="mt-3 d-flex gap-2 flex-wrap">
-        <button
-          type="button"
-          class="btn btn-primary"
-          data-review-decision="corrected"
-          data-review-id="${id}"
-        >
-          Save Classifications
-        </button>
-      </div>
-
-      <div
-        id="review-message-${id}"
-        class="small mt-2"
-        aria-live="polite"
-      ></div>
-    </div>
-  `;
-
-  let actions = '';
-
-  if (historyMode) {
-    actions = `
-      <div class="mt-3">
-        <button
-          type="button"
-          class="btn btn-outline-primary"
-          data-review-toggle="${id}"
-          data-review-history="true"
-        >
-          Edit Classifications
-        </button>
-      </div>
-    `;
-  } else if (reviewLocked) {
-    actions = `
-      <div class="small text-muted mt-3">
-        This review is already complete.
-      </div>
-    `;
-  } else {
-    actions = `
-      <div class="mt-3 d-flex gap-2 flex-wrap">
-        <button
-          type="button"
-          class="btn btn-outline-primary"
-          data-review-toggle="${id}"
-        >
-          Correct Classification
-        </button>
-
-        <button
-          type="button"
-          class="btn btn-success"
-          data-review-decision="approved"
-          data-review-id="${id}"
-        >
-          Approve
-        </button>
-
-        <button
-          type="button"
-          class="btn btn-outline-danger"
-          data-review-decision="rejected"
-          data-review-id="${id}"
-        >
-          Reject
-        </button>
-      </div>
-    `;
-  }
-
-  return `
-    <article
-      class="allergen-review-card card mb-3"
-      data-review-id="${id}"
-    >
-      <div class="card-body">
-        ${cardTitle}
-        ${classificationDetails}
-        ${historyDetails}
-        ${actions}
-        ${editor}
-      </div>
-    </article>
-  `;
-}
-function renderAllergenQueue(items) {
+    function renderAllergenQueue(items) {
       const pendingContainer =
         document.getElementById('allergenPendingList');
 
@@ -1454,7 +1151,7 @@ function renderAllergenQueue(items) {
         `${pendingItems.length} pending | ${historyItems.length} reviewed`;
 
       pendingContainer.innerHTML = pendingItems.length
-        ? pendingItems.map(item => renderAllergenReviewCard(item, false)).join('')
+        ? pendingItems.map(renderAllergenReviewCard).join('')
         : `
           <div class="allergen-review-empty">
             No pending allergen reviews.
@@ -1462,7 +1159,7 @@ function renderAllergenQueue(items) {
         `;
 
       historyContainer.innerHTML = historyItems.length
-        ? historyItems.map(item => renderAllergenReviewCard(item, true)).join('')
+        ? historyItems.map(renderAllergenReviewCard).join('')
         : `
           <div class="allergen-review-empty">
             No completed reviews yet.
@@ -1751,16 +1448,11 @@ function renderAllergenQueue(items) {
           if (!editor) return;
 
           const isHidden = editor.style.display === 'none';
-          const historyMode =
-            toggleButton.dataset.reviewHistory === 'true';
 
           editor.style.display = isHidden ? 'block' : 'none';
-
           toggleButton.textContent = isHidden
             ? 'Close Correction'
-            : historyMode
-              ? 'Edit Classifications'
-              : 'Correct Classification';
+            : 'Correct Classification';
 
           return;
         }
@@ -2247,5 +1939,5 @@ if (allergenQueueToggle && allergenQueueContent) {
   });
 }
 </script>
-</body>
+  </body>
 </html>
