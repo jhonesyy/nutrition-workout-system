@@ -684,7 +684,7 @@
 
           } catch (e) {
             setText('summaryBox', e.message || 'Could not load summary');
-            setText('summaryCalories', 'â€”');
+            setText('summaryCalories', '—');
           }
         }
 
@@ -705,9 +705,9 @@
 
             body.innerHTML = rows.map(m => `
               <tr>
-                <td>${m.meal_type || 'â€”'}</td>
+                <td>${m.meal_type || '—'}</td>
                 <td>${m.food_name || ('#' + (m.food_id || ''))}</td>
-                <td>${m.calories ?? 'â€”'}</td>
+                <td>${m.calories ?? '—'}</td>
                 <td>
                   <button
                     class="btn secondary"
@@ -763,9 +763,9 @@
             let html = `
               <p class="muted" style="margin-bottom:10px">
                 Remaining:
-                <strong>${Math.round(rem.calories ?? 0)}</strong> kcal Â·
-                P ${Math.round(rem.protein_g ?? 0)}g Â·
-                C ${Math.round(rem.carbs_g ?? 0)}g Â·
+                <strong>${Math.round(rem.calories ?? 0)}</strong> kcal ·
+                P ${Math.round(rem.protein_g ?? 0)}g ·
+                C ${Math.round(rem.carbs_g ?? 0)}g ·
                 F ${Math.round(rem.fat_g ?? 0)}g
               </p>
             `;
@@ -776,7 +776,7 @@
               html += `
                 <div style="margin:18px 0 8px">
                   <strong style="text-transform:capitalize">${g.meal_type}</strong>
-                  <span class="muted"> â€” ${g.reason || ''}</span>
+                  <span class="muted"> — ${g.reason || ''}</span>
                 </div>
               `;
 
@@ -788,13 +788,13 @@
               html += foods.map(f => `
                 <div class="recommend-item">
                   <strong>${f.name || 'Unknown'}</strong>
-                  <span class="muted"> Â· ID ${f.id ?? 'â€”'}</span>
+                  <span class="muted"> · ID ${f.id ?? '—'}</span>
 
                   <div class="muted">
-                    ${f.calories ?? 'â€”'} kcal Â·
-                    P ${f.protein_g ?? 'â€”'}g Â·
-                    C ${f.carbs_g ?? 'â€”'}g Â·
-                    F ${f.fat_g ?? 'â€”'}g
+                    ${f.calories ?? '—'} kcal ·
+                    P ${f.protein_g ?? '—'}g ·
+                    C ${f.carbs_g ?? '—'}g ·
+                    F ${f.fat_g ?? '—'}g
                   </div>
 
                   <button
@@ -1070,7 +1070,7 @@
                     ? `<ul>${meal.items.map(item => `
                         <li>
                           ${escapeHTML(item.name)}
-                          â€” ${Number(item.portion_g || 0)}g
+                          — ${Number(item.portion_g || 0)}g
                         </li>
                       `).join('')}</ul>`
                     : '<p class="muted">No ingredient details provided.</p>'
