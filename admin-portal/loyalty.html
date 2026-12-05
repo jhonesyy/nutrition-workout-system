@@ -492,14 +492,14 @@
 
         tbody.innerHTML = list.map(tx => `
           <tr>
-            <td>${tx.full_name || tx.email || tx.user_id}</td>
-            <td>${tx.points}</td>
-            <td>${tx.description || '-'}</td>
+            <td>${escapeHtml(tx.full_name || tx.email || tx.user_id)}</td>
+            <td>${Number(tx.points) || 0}</td>
+            <td>${escapeHtml(tx.description || '-')}</td>
             <td>${tx.created_at ? new Date(tx.created_at).toLocaleString() : '-'}</td>
           </tr>
         `).join('');
       } catch (err) {
-        tbody.innerHTML = `<tr><td colspan="4" style="color:#c62828;">${err.message}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="4" style="color:#c62828;">${escapeHtml(err.message)}</td></tr>`;
       }
     }
 
@@ -536,8 +536,8 @@
         msg.textContent = data.message || 'Gym attendance verified.';
 
         box.innerHTML = `
-          <strong>${member.full_name || member.email || 'Member'}</strong>
-          <div>Verified: ${result.attendance?.attendance_at || 'just now'}</div>
+          <strong>${escapeHtml(member.full_name || member.email || 'Member')}</strong>
+          <div>Verified: ${escapeHtml(result.attendance?.attendance_at || 'just now')}</div>
           <div>Weekly visits: ${challenge.visits ?? 0} / ${challenge.target ?? 3}</div>
           <div>Points awarded: ${challenge.points_awarded ? (challenge.reward_points || 0) : 0}</div>
           <div>Total points: ${result.total_points ?? 0}</div>

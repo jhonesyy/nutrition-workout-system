@@ -16,9 +16,16 @@ const {
   linkWorkout
 } = require('./gym.attendance.controller');
 
-// Public (mobile can read gym name/address)
+// Public gym profile only. Reward catalogs contain member-facing and admin-only data.
 router.get('/settings', getSettings);
-router.get('/rewards', listRewards);
+
+// Members receive active rewards only; staff can also view inactive rewards.
+router.get(
+  '/rewards',
+  authenticateToken,
+  authorizeRoles('user', 'admin', 'super_admin', 'gym_manager'),
+  listRewards
+);
 
 // Admin only
 router.put(

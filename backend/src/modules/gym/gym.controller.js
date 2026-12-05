@@ -20,7 +20,10 @@ const updateSettings = async (req, res) => {
 
 const listRewards = async (req, res) => {
   try {
-    const rewards = await gymService.getAllRewards();
+    const isStaff = ['admin', 'super_admin', 'gym_manager'].includes(req.user?.role);
+    const rewards = isStaff
+      ? await gymService.getAllRewards()
+      : await gymService.getRewards();
     res.json({ rewards });
   } catch (error) {
     res.status(500).json({ message: error.message });

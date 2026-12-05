@@ -1,10 +1,9 @@
 {
-    "dependencies":  {
-                         "@google/generative-ai":  "^0.24.1",
-                         "dotenv":  "^18.0.5",
-                         "groq-sdk":  "^1.6.0"
-                     },
-    "scripts":  {
-                    "dev":  "cd backend \u0026\u0026 node src/server.js"
-                }
+    "dependencies": {
+        "dotenv": "^18.0.5",
+        "groq-sdk": "^1.6.0"
+    },
+    "scripts": {
+        "dev": "cd backend && node src/server.js"
+    }
 }

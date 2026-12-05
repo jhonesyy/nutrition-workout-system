@@ -312,18 +312,28 @@
 
         body.innerHTML = rows.map(r => `
           <tr>
-            <td>${r.created_at
+            <td>${escapeHtml(r.created_at
               ? new Date(r.created_at).toLocaleString()
-              : '—'}</td>
-            <td>${r.type || '—'}</td>
-            <td>${r.points ?? '—'}</td>
-            <td>${r.description || '—'}</td>
+              : '—')}</td>
+            <td>${escapeHtml(r.type || '—')}</td>
+            <td>${Number.isFinite(Number(r.points)) ? Number(r.points) : '—'}</td>
+            <td>${escapeHtml(r.description || '—')}</td>
           </tr>
         `).join('');
       } catch (e) {
         document.getElementById('txBody').innerHTML =
-          `<tr><td colspan="4">${e.message}</td></tr>`;
+          `<tr><td colspan="4">${escapeHtml(e.message)}</td></tr>`;
       }
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? '').replace(/[&<>"']/g, char => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+      }[char]));
     }
 
     async function loadRewards() {
@@ -340,9 +350,9 @@
           active.length
             ? active.map(r => `
                 <div style="margin:12px 0">
-                  <strong>${r.name}</strong>
+                  <strong>${escapeHtml(r.name)}</strong>
                   · ${r.points_required} pts
-                  <div class="muted">${r.description || ''}</div>
+                  <div class="muted">${escapeHtml(r.description || '')}</div>
                 </div>
               `).join('')
             : 'No active rewards';
