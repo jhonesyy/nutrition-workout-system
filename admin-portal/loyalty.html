@@ -88,6 +88,28 @@
       </section>
 
       <section class="content-card">
+        <h2>Gym Attendance Check-in</h2>
+        <p style="margin-bottom:12px;font-size:14px;color:#555;">
+          Verify a member's gym attendance by scanning or pasting their member QR
+          code, or by entering their 6-digit code. Verified visits count toward the
+          weekly 3-visit challenge.
+        </p>
+
+        <div class="form-row">
+          <input
+            type="text"
+            id="attendanceInput"
+            placeholder="Scan or paste member QR code / enter 6-digit code"
+            inputmode="numeric"
+            autocomplete="off"
+          />
+          <button type="button" class="btn btn-dark" id="verifyAttendanceBtn">Verify Attendance</button>
+        </div>
+        <p id="attendanceMsg" style="margin-top:10px;font-size:13px;"></p>
+        <div id="attendanceResult" style="display:none;margin-top:12px;padding:12px;border:1px solid #ddd;border-radius:8px;background:#fafafa;"></div>
+      </section>
+
+      <section class="content-card">
         <h2>Weekly Challenge Verification</h2>
         <p style="margin-bottom:12px;font-size:14px;color:#555;">
           Review the workout days recorded for each member. Points are only
@@ -480,6 +502,54 @@
         tbody.innerHTML = `<tr><td colspan="4" style="color:#c62828;">${err.message}</td></tr>`;
       }
     }
+
+    document.getElementById('verifyAttendanceBtn').addEventListener('click', async () => {
+      const msg = document.getElementById('attendanceMsg');
+      const box = document.getElementById('attendanceResult');
+      const value = document.getElementById('attendanceInput').value.trim();
+
+      msg.textContent = '';
+      box.style.display = 'none';
+
+      if (!value) {
+        msg.style.color = '#c62828';
+        msg.textContent = 'Enter a member QR code or 6-digit attendance code.';
+        return;
+      }
+
+      const isSixDigitCode = /^\d{6}$/.test(value);
+
+      try {
+        const res = await fetch(API_BASE + '/gym/attendance/check-in', {
+          method: 'POST',
+          headers: authHeaders(),
+          body: JSON.stringify(isSixDigitCode ? { code: value } : { token: value })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || 'Verification failed');
+
+        const result = data.result || {};
+        const challenge = result.weekly_challenge || {};
+        const member = result.member || {};
+
+        msg.style.color = '#2e7d32';
+        msg.textContent = data.message || 'Gym attendance verified.';
+
+        box.innerHTML = `
+          <strong>${member.full_name || member.email || 'Member'}</strong>
+          <div>Verified: ${result.attendance?.attendance_at || 'just now'}</div>
+          <div>Weekly visits: ${challenge.visits ?? 0} / ${challenge.target ?? 3}</div>
+          <div>Points awarded: ${challenge.points_awarded ? (challenge.reward_points || 0) : 0}</div>
+          <div>Total points: ${result.total_points ?? 0}</div>
+        `;
+        box.style.display = 'block';
+
+        document.getElementById('attendanceInput').value = '';
+      } catch (err) {
+        msg.style.color = '#c62828';
+        msg.textContent = err.message;
+      }
+    });
 
     document.getElementById('loadChallengesBtn').addEventListener('click', loadWeeklyChallenges);
 

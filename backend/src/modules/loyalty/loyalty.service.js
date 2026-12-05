@@ -27,56 +27,6 @@ const getPoints = async (userId) => {
 };
 
 // --------------------------------------------------
-// Earn points
-// --------------------------------------------------
-const addPoints = async (userId, points, description, referenceId = null) => {
-  const amount = Number(points);
-
-  if (!Number.isSafeInteger(amount) || amount <= 0) {
-    throw new Error('Invalid points amount');
-  }
-
-  const client = await pool.connect();
-  try {
-    await client.query('BEGIN');
-
-    // Make sure the balance row exists before crediting it. Without this the
-    // UPDATE silently affects zero rows for members who have never earned
-    // points, while a transaction is still recorded.
-    await client.query(
-      `INSERT INTO loyalty_points (user_id)
-       VALUES ($1)
-       ON CONFLICT (user_id) DO NOTHING`,
-      [userId]
-    );
-
-    await client.query(
-      `UPDATE loyalty_points
-       SET total_points = total_points + $1,
-           lifetime_points = lifetime_points + $1,
-           updated_at = CURRENT_TIMESTAMP
-       WHERE user_id = $2`,
-      [amount, userId]
-    );
-
-    await client.query(
-      `INSERT INTO loyalty_transactions
-         (user_id, points, type, description, reference_id)
-       VALUES ($1, $2, 'earn', $3, $4)`,
-      [userId, amount, description, referenceId]
-    );
-
-    await client.query('COMMIT');
-    return await getPoints(userId);
-  } catch (err) {
-    await client.query('ROLLBACK');
-    throw err;
-  } finally {
-    client.release();
-  }
-};
-
-// --------------------------------------------------
 // OLD flow (optional keep): user generates personal QR
 // --------------------------------------------------
 const generateQRPayload = async (userId, rewardPoints = 50) => {
@@ -116,34 +66,10 @@ const generateQRPayload = async (userId, rewardPoints = 50) => {
       [memberId]
     );
 
-    const balanceResult = await client.query(
-      `SELECT total_points
-       FROM loyalty_points
-       WHERE user_id = $1
-       FOR UPDATE`,
-      [memberId]
-    );
-
-    const balance = Number(balanceResult.rows[0].total_points);
-
-    if (balance < points) {
-      throw new Error(
-        `Not enough points. You have ${balance}, need ${points}`
-      );
-    }
-
-    await client.query(
-      `UPDATE loyalty_points
-       SET total_points = total_points - $1,
-           updated_at = CURRENT_TIMESTAMP
-       WHERE user_id = $2`,
-      [points, memberId]
-    );
-
     await client.query(
       `INSERT INTO loyalty_transactions
-         (user_id, points, type, description, reference_id)
-       VALUES ($1, $2, 'redeem', 'QR generated - pending scan', $3)`,
+         (user_id, points, type, description, reference_id, status, expires_at)
+       VALUES ($1, $2, 'redeem', 'QR generated - pending scan', $3, 'pending', CURRENT_TIMESTAMP + INTERVAL '15 minutes')`,
       [memberId, -points, nonce]
     );
 
@@ -151,6 +77,7 @@ const generateQRPayload = async (userId, rewardPoints = 50) => {
 
     return {
       qr_token: token,
+      reference_id: nonce,
       points,
       expires_in_seconds: 15 * 60,
       message: 'Show this QR to gym staff. Valid for 15 minutes.'
@@ -172,6 +99,9 @@ const redeemQR = async (qrToken) => {
     throw new Error('Invalid or expired QR code');
   }
 
+  // sweep expired pending QRs first (separate txn; does not affect this QR's lock)
+  await expirePendingQRs();
+
   if (
     decoded.type !== 'loyalty_redeem' ||
     !decoded.nonce ||
@@ -189,7 +119,7 @@ const redeemQR = async (qrToken) => {
     await client.query('BEGIN');
 
     const transaction = await client.query(
-      `SELECT id, user_id, points, description
+      `SELECT id, user_id, points, description, status, expires_at
        FROM loyalty_transactions
        WHERE reference_id = $1
          AND user_id = $2
@@ -206,15 +136,46 @@ const redeemQR = async (qrToken) => {
 
     if (
       Number(record.points) !== -Number(decoded.points) ||
-      record.description !== 'QR generated - pending scan'
+      record.description !== 'QR generated - pending scan' ||
+      record.status !== 'pending' ||
+      !(record.expires_at === null || new Date(record.expires_at).getTime() > Date.now())
     ) {
       throw new Error('This QR code has already been used');
     }
 
+    const balanceResult = await client.query(
+      `SELECT total_points
+       FROM loyalty_points
+       WHERE user_id = $1
+       FOR UPDATE`,
+      [Number(decoded.userId)]
+    );
+
+    if (!balanceResult.rows.length) {
+      throw new Error('Loyalty balance record not found for member');
+    }
+
+    const balance = Number(balanceResult.rows[0].total_points);
+
+    if (balance < Number(decoded.points)) {
+      throw new Error(`Not enough points. You have ${balance}, need ${Number(decoded.points)}`);
+    }
+
+    await client.query(
+      `UPDATE loyalty_points
+       SET total_points = total_points - $1,
+           updated_at = CURRENT_TIMESTAMP
+       WHERE user_id = $2`,
+      [Number(decoded.points), Number(decoded.userId)]
+    );
+
     const updated = await client.query(
       `UPDATE loyalty_transactions
-       SET description = 'QR redeemed successfully'
+       SET status = 'completed',
+           description = 'QR redeemed successfully',
+           redeemed_at = CURRENT_TIMESTAMP
        WHERE id = $1
+         AND status = 'pending'
          AND description = 'QR generated - pending scan'
        RETURNING id`,
       [record.id]
@@ -327,6 +288,7 @@ const scanRewardQR = async (userId, qrToken) => {
       `SELECT id
        FROM loyalty_transactions
        WHERE reference_id = $1
+         AND status = 'completed'
          AND description ILIKE 'Reward claimed:%'
        LIMIT 1`,
       [decoded.nonce]
@@ -353,6 +315,10 @@ const scanRewardQR = async (userId, qrToken) => {
       [userId]
     );
 
+    if (!balanceResult.rows.length) {
+      throw new Error('Loyalty balance record not found for member');
+    }
+
     const currentPoints = Number(balanceResult.rows[0].total_points);
     const pointsNeeded = Number(reward.points_required);
 
@@ -372,8 +338,8 @@ const scanRewardQR = async (userId, qrToken) => {
 
     await client.query(
       `INSERT INTO loyalty_transactions
-         (user_id, points, type, description, reference_id)
-       VALUES ($1, $2, 'redeem', $3, $4)`,
+         (user_id, points, type, description, reference_id, status, redeemed_at)
+       VALUES ($1, $2, 'redeem', $3, $4, 'completed', CURRENT_TIMESTAMP)`,
       [
         userId,
         -pointsNeeded,
@@ -401,11 +367,60 @@ const scanRewardQR = async (userId, qrToken) => {
 };
 
 // --------------------------------------------------
+// Pending QR cancellation + expiration (no points deducted)
+// --------------------------------------------------
+const cancelPendingQR = async (userId, reference) => {
+  const memberId = Number(userId);
+  if (!Number.isSafeInteger(memberId) || memberId <= 0) throw new Error('Invalid member account');
+  if (!reference) throw new Error('QR reference required');
+
+  // sweep expired pending QRs first so past-due rows don't remain pending indefinitely
+  await expirePendingQRs();
+
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const updated = await client.query(
+      `UPDATE loyalty_transactions
+       SET status = 'cancelled', cancelled_at = CURRENT_TIMESTAMP
+       WHERE user_id = $1
+         AND (reference_id = $2 OR id::text = $2)
+         AND type = 'redeem'
+         AND status = 'pending'
+         AND (expires_at IS NULL OR expires_at > CURRENT_TIMESTAMP)
+       RETURNING id`,
+      [memberId, String(reference)]
+    );
+    if (!updated.rows.length) throw new Error('No pending QR to cancel');
+    await client.query('COMMIT');
+    return { success: true, cancelled_id: updated.rows[0].id };
+  } catch (err) {
+    await client.query('ROLLBACK');
+    throw err;
+  } finally {
+    client.release();
+  }
+};
+
+const expirePendingQRs = async () => {
+  const result = await pool.query(
+    `UPDATE loyalty_transactions
+     SET status = 'expired'
+     WHERE type = 'redeem'
+       AND status = 'pending'
+       AND expires_at IS NOT NULL
+       AND expires_at < CURRENT_TIMESTAMP
+     RETURNING id`
+  );
+  return { expired: result.rows.length };
+};
+
+// --------------------------------------------------
 // History / admin lists
 // --------------------------------------------------
 const getHistory = async (userId) => {
   const result = await pool.query(
-    `SELECT points, type, description, created_at
+    `SELECT id, reference_id, points, type, description, created_at, status, redeemed_at, cancelled_at, expires_at
      FROM loyalty_transactions
      WHERE user_id = $1
      ORDER BY created_at DESC
@@ -418,7 +433,8 @@ const getHistory = async (userId) => {
 const getAllTransactions = async (limit = 50) => {
   const result = await pool.query(
     `SELECT lt.id, lt.user_id, u.email, u.full_name,
-            lt.points, lt.type, lt.description, lt.reference_id, lt.created_at
+            lt.points, lt.type, lt.description, lt.reference_id, lt.created_at,
+            lt.status, lt.redeemed_at, lt.cancelled_at, lt.expires_at
      FROM loyalty_transactions lt
      JOIN users u ON u.id = lt.user_id
      ORDER BY lt.created_at DESC
@@ -431,11 +447,14 @@ const getAllTransactions = async (limit = 50) => {
 const getRecentRedemptions = async (limit = 20) => {
   const result = await pool.query(
     `SELECT lt.id, lt.user_id, u.email, u.full_name,
-            lt.points, lt.description, lt.reference_id, lt.created_at
+            lt.points, lt.type, lt.description, lt.reference_id, lt.created_at,
+            lt.status, lt.redeemed_at, lt.cancelled_at, lt.expires_at
      FROM loyalty_transactions lt
      JOIN users u ON u.id = lt.user_id
      WHERE lt.type = 'redeem'
-     ORDER BY lt.created_at DESC
+       AND lt.status = 'completed'
+       AND lt.description <> 'QR generated - pending scan'
+     ORDER BY COALESCE(lt.redeemed_at, lt.created_at) DESC
      LIMIT $1`,
     [limit]
   );
@@ -444,11 +463,12 @@ const getRecentRedemptions = async (limit = 20) => {
 
 module.exports = {
   getPoints,
-  addPoints,
   generateQRPayload,
   redeemQR,
   generateRewardQR,
   scanRewardQR,
+  cancelPendingQR,
+  expirePendingQRs,
   getHistory,
   getAllTransactions,
   getRecentRedemptions

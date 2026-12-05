@@ -5,7 +5,7 @@ const {
   getMyHistory,
   generateQR,
   redeemQR,
-  earnPoints,
+  cancelQR,
   getAllHistory,
   getRedemptions,
   generateRewardQr,
@@ -17,7 +17,7 @@ const { authenticateToken, authorizeRoles } = require('../../middleware/auth.mid
 router.get('/points', authenticateToken, getMyPoints);
 router.get('/history', authenticateToken, getMyHistory);
 router.post('/generate-qr', authenticateToken, generateQR);
-router.post('/earn', authenticateToken, earnPoints);
+router.post('/cancel-qr', authenticateToken, cancelQR);
 
 // NEW: user scans admin-generated reward QR
 router.post('/scan-reward', authenticateToken, scanReward);

@@ -95,16 +95,31 @@ CREATE TABLE IF NOT EXISTS loyalty_transactions (
   reference_id  VARCHAR(255),
   created_at    TIMESTAMPTZ  NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
+  -- Phase 6A.8 lifecycle (see backend/migrations/1796500000000_loyalty-transaction-lifecycle.js)
+  status        VARCHAR(32)  NOT NULL DEFAULT 'completed',
+  redeemed_at   TIMESTAMPTZ,
+  cancelled_at  TIMESTAMPTZ,
+  expires_at    TIMESTAMPTZ,
+
   CONSTRAINT loyalty_transactions_user_fk
     FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
   CONSTRAINT loyalty_transactions_type_check CHECK (
     type IN ('earn', 'redeem')
+  ),
+  CONSTRAINT loyalty_transactions_status_check CHECK (
+    status IN ('pending', 'completed', 'cancelled', 'expired', 'unknown')
   )
 );
 
 CREATE INDEX IF NOT EXISTS idx_loyalty_tx_user_id ON loyalty_transactions (user_id);
-CREATE INDEX IF NOT EXISTS idx_loyalty_tx_reference ON loyalty_transactions (reference_id);
+-- non-unique idx_loyalty_tx_reference replaced by partial unique uq_loyalty_tx_reference_nonnull
+CREATE UNIQUE INDEX IF NOT EXISTS uq_loyalty_tx_reference_nonnull
+  ON loyalty_transactions (reference_id) WHERE reference_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_loyalty_tx_created ON loyalty_transactions (created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_loyalty_tx_status_type_created ON loyalty_transactions (status, type, created_at);
+CREATE INDEX IF NOT EXISTS idx_loyalty_tx_type_status_redeemed ON loyalty_transactions (type, status, redeemed_at);
+CREATE INDEX IF NOT EXISTS idx_loyalty_tx_status_expires ON loyalty_transactions (status, expires_at);
+CREATE INDEX IF NOT EXISTS idx_loyalty_tx_user_created ON loyalty_transactions (user_id, created_at);
 
 -- ------------------------------------------------------------
 -- 5. FOODS

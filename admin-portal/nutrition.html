@@ -180,16 +180,6 @@
 
     .allergen-review-actions .reject-button { color: #c62828; }
 
-    .allergen-review-actions .apply-button {
-      background: #222;
-      color: #fff;
-      font-weight: 600;
-    }
-
-    .allergen-review-actions .apply-button:hover {
-      opacity: .88;
-    }
-
     .allergen-review-status {
       display: inline-block;
       font-size: 12px;
@@ -275,6 +265,78 @@
       border-radius: 7px;
       font-size: 13px;
       line-height: 1.6;
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .allergen-review-verification input {
+      margin-top: 2px;
+      accent-color: #222;
+    }
+
+    .allergen-review-section {
+      margin-top: 16px;
+    }
+
+    .allergen-review-section h4 {
+      margin: 0 0 6px;
+      font-size: 14px;
+    }
+
+    .allergen-review-section p {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.6;
+      color: #444;
+    }
+
+    .allergen-chip-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .allergen-chip {
+      border: 1px solid #cfcfcf;
+      background: #fff;
+      color: #333;
+      border-radius: 999px;
+      padding: 7px 12px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .allergen-chip:hover:not(:disabled) {
+      border-color: #777;
+    }
+
+    .allergen-chip.selected {
+      background: #222;
+      border-color: #222;
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .allergen-chip:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .allergen-review-details {
+      margin-top: 14px;
+    }
+
+    .allergen-review-details summary {
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      color: #444;
+    }
+
+    .allergen-review-details .allergen-review-panel {
+      margin-top: 12px;
     }
 
     @media (max-width: 600px) {
@@ -565,6 +627,44 @@
       !!user &&
       ['admin', 'super_admin'].includes(user.role);
 
+    /*
+     * Allergen taxonomy options accepted by the backend allergen review
+     * workflow (backend/src/modules/nutrition/food.service.js).
+     */
+    const ALLERGEN_OPTIONS = [
+      'milk',
+      'dairy',
+      'lactose',
+      'egg',
+      'fish',
+      'shellfish',
+      'seafood',
+      'soy',
+      'peanut',
+      'tree_nut',
+      'nuts',
+      'wheat',
+      'gluten'
+    ];
+
+    const ALLERGEN_CHIP_LABELS = {
+      milk: 'Milk',
+      dairy: 'Dairy',
+      lactose: 'Lactose',
+      egg: 'Egg',
+      fish: 'Fish',
+      shellfish: 'Shellfish',
+      seafood: 'Seafood',
+      soy: 'Soy',
+      peanut: 'Peanut',
+      tree_nut: 'Tree nut',
+      nuts: 'Nuts',
+      wheat: 'Wheat',
+      gluten: 'Gluten'
+    };
+
+    const allergenSelections = new Map();
+
     // ============================================================
     // AUTH GUARD
     // ============================================================
@@ -744,6 +844,80 @@
       `;
     }
 
+    function getAllergenSelection(id) {
+      const key = Number(id);
+
+      if (!allergenSelections.has(key)) {
+        allergenSelections.set(key, []);
+      }
+
+      return allergenSelections.get(key);
+    }
+
+    function setAllergenSelection(id, tags) {
+      const key = Number(id);
+      const values = Array.isArray(tags) ? tags : [];
+
+      allergenSelections.set(
+        key,
+        [
+          ...new Set(
+            values
+              .map(tag => String(tag || '').trim().toLowerCase())
+              .filter(Boolean)
+          )
+        ]
+      );
+    }
+
+    function toggleAllergenSelection(id, value) {
+      const key = Number(id);
+      const current = allergenSelections.get(key) || [];
+      const normalizedValue = String(value || '').trim().toLowerCase();
+      let next;
+
+      if (normalizedValue === 'none') {
+        next = current.includes('none') ? [] : ['none'];
+      } else if (current.includes(normalizedValue)) {
+        next = current.filter(tag => tag !== normalizedValue);
+      } else if (current.includes('none')) {
+        next = [normalizedValue];
+      } else {
+        next = [...new Set([...current, normalizedValue])];
+      }
+
+      allergenSelections.set(key, next);
+      updateAllergenChips(id);
+    }
+
+    function updateAllergenChips(id) {
+      const container = document.getElementById(`allergenChips-${Number(id)}`);
+
+      if (!container) return;
+
+      const selected = getAllergenSelection(id);
+
+      container.querySelectorAll('.allergen-chip').forEach(chip => {
+        const value = chip.dataset.allergen;
+        const normalizedValue = String(value || '').trim().toLowerCase();
+        const isSelected = normalizedValue === 'none'
+          ? selected.includes('none')
+          : selected.includes(normalizedValue);
+
+        chip.classList.toggle('selected', isSelected);
+      });
+    }
+
+    function getAllergenFinalTags(id) {
+      const selected = getAllergenSelection(id);
+
+      if (selected.includes('none')) {
+        return ['none'];
+      }
+
+      return [...new Set(selected.filter(tag => tag && tag !== 'none'))];
+    }
+
     // ============================================================
     // LOGOUT
     // ============================================================
@@ -862,6 +1036,23 @@
         ? item.missing_from_existing
         : [];
 
+      const selectionKey = Number(id);
+
+      if (!allergenSelections.has(selectionKey)) {
+        const lastFinalTags = Array.isArray(item.last_review?.final_tags)
+          ? item.last_review.final_tags
+          : [];
+
+        allergenSelections.set(
+          selectionKey,
+          lastFinalTags
+            .map(tag => String(tag || '').trim().toLowerCase())
+            .filter(tag => tag && tag !== 'allergen_reviewed')
+        );
+      }
+
+      const selectedAllergens = allergenSelections.get(selectionKey) || [];
+
       /*
        * Approved and rejected records are locked.
        * Corrected records with unresolved conflicts can be reviewed again.
@@ -910,64 +1101,60 @@
 
           ${getReviewStatusLabel(item)}
 
-          <div class="allergen-review-grid">
-            <div class="allergen-review-panel">
-              <strong>Existing classifications</strong>
-              ${renderTagList(existingTags)}
-            </div>
-
-            <div class="allergen-review-panel">
-              <strong>Suggested classifications</strong>
-              ${suggestedDetails}
-            </div>
-          </div>
-
-          <div class="allergen-review-panel">
-            <strong>Suggestion source</strong>
+          <div class="allergen-review-section">
+            <h4>Check the ingredients</h4>
             <p>
-              ${escapeHtml(
-                item.suggestion_source ||
-                'Food name and brand only'
-              )}
+              Reviewers must check the actual product ingredient list and
+              cross-contact information before deciding whether a food is
+              allergen-free or which allergens it contains. The suggestion
+              engine only reviewed the food name and brand.
             </p>
+            ${
+              item.ingredients_available === false
+                ? `<div class="allergen-notice">
+                     <strong>Ingredient information unavailable.</strong>
+                     The database does not store the actual ingredient list or
+                     cross-contact details. Confirm from the product packaging
+                     or supplier documentation before saving this review.
+                   </div>`
+                : ''
+            }
+          </div>
+
+          <div class="allergen-review-section">
+            <h4>Which allergens are present?</h4>
             <p>
-              Actual ingredients available in database:
-              <strong>${item.ingredients_available ? 'Yes' : 'No'}</strong>
+              Select every allergen that is present in the product, or select
+              <strong>No relevant allergens found</strong>. Multiple allergens
+              may be selected. These options use the backend allergen taxonomy.
             </p>
+
+            <div class="allergen-chip-list" id="allergenChips-${id}">
+              ${ALLERGEN_OPTIONS.map(value => `
+                <button
+                  type="button"
+                  class="allergen-chip${selectedAllergens.includes(value) ? ' selected' : ''}"
+                  data-allergen="${value}"
+                  ${reviewLocked ? 'disabled' : ''}
+                >
+                  ${escapeHtml(ALLERGEN_CHIP_LABELS[value] || value)}
+                </button>
+              `).join('')}
+              <button
+                type="button"
+                class="allergen-chip${selectedAllergens.includes('none') ? ' selected' : ''}"
+                data-allergen="none"
+                ${reviewLocked ? 'disabled' : ''}
+              >
+                No relevant allergens found
+              </button>
+            </div>
           </div>
 
-          ${missing.length ? `
-            <div class="allergen-review-warnings">
-              <strong>Suggested classifications missing from existing tags</strong>
-              ${renderStringList(missing)}
-            </div>
-          ` : ''}
-
-          ${warnings.length ? `
-            <div class="allergen-review-warnings">
-              <strong>Warnings</strong>
-              ${renderStringList(warnings)}
-            </div>
-          ` : ''}
-
-          ${conflicts.length ? `
-            <div class="allergen-review-conflicts">
-              <strong>Conflicts requiring attention</strong>
-              ${renderStringList(conflicts)}
-            </div>
-          ` : ''}
-
-          <div class="allergen-review-panel" style="margin-top:12px;">
-            <strong>Previous review</strong>
-            ${renderLastReview(item.last_review)}
-          </div>
-
-          <div class="allergen-review-verification">
-            <strong>Before confirming:</strong>
-            Check the actual product ingredient list and cross-contact
-            information. The suggestion engine only uses food name and brand.
-            Confirming automatically merges existing and suggested tags.
-          </div>
+          <label class="allergen-review-verification" for="review-verified-${id}">
+            <input type="checkbox" id="review-verified-${id}" ${reviewLocked ? 'disabled' : ''} />
+            I verified the actual ingredients and cross-contact information.
+          </label>
 
           <label for="review-notes-${id}">
             Review notes (optional)
@@ -981,77 +1168,71 @@
             ${reviewLocked ? 'disabled' : ''}
           ></textarea>
 
-          <div
-            id="correction-editor-${id}"
-            class="allergen-review-panel"
-            style="display:none;margin-top:12px;"
-          >
-            <strong>Correct final allergen classifications</strong>
+          <details class="allergen-review-details">
+            <summary>Review details (optional)</summary>
 
-            <p>
-              Enter the complete final classification list.
-              Separate tags with commas. Do not include allergen_reviewed;
-              the backend adds that marker automatically.
-            </p>
+            <div class="allergen-review-grid">
+              <div class="allergen-review-panel">
+                <strong>Existing classifications</strong>
+                ${renderTagList(existingTags)}
+              </div>
 
-            <label for="correction-tags-${id}">
-              Final classifications
-            </label>
+              <div class="allergen-review-panel">
+                <strong>Suggested classifications</strong>
+                ${suggestedDetails}
+              </div>
+            </div>
 
-            <textarea
-              id="correction-tags-${id}"
-              rows="3"
-              placeholder="Example: milk, egg, soy"
-              ${reviewLocked ? 'disabled' : ''}
-            >${escapeHtml(existingTags.filter(tag =>
-              String(tag).toLowerCase() !== 'allergen_reviewed'
-            ).join(', '))}</textarea>
+            <div class="allergen-review-panel" style="margin-top:12px;">
+              <strong>Suggestion source</strong>
+              <p>
+                ${escapeHtml(
+                  item.suggestion_source ||
+                  'Food name and brand only'
+                )}
+              </p>
+              <p>
+                Actual ingredients available in database:
+                <strong>${item.ingredients_available ? 'Yes' : 'No'}</strong>
+              </p>
+            </div>
 
-            <label style="display:flex;gap:8px;align-items:flex-start;margin-top:10px;">
-              <input
-                type="checkbox"
-                id="correction-confirm-${id}"
-                ${reviewLocked ? 'disabled' : ''}
-              />
-              I checked the actual product ingredients and cross-contact
-              information. These are the complete and accurate final
-              classifications.
-            </label>
+            ${missing.length ? `
+              <div class="allergen-review-warnings">
+                <strong>Suggested classifications missing from existing tags</strong>
+                ${renderStringList(missing)}
+              </div>
+            ` : ''}
 
-            <p>
-              Enter "none" only if you verified that the food has no relevant
-              allergens and no relevant cross-contact risk.
-            </p>
+            ${warnings.length ? `
+              <div class="allergen-review-warnings">
+                <strong>Warnings</strong>
+                ${renderStringList(warnings)}
+              </div>
+            ` : ''}
 
-            <button
-              type="button"
-              class="btn apply-button"
-              data-review-action="corrected"
-              data-review-id="${id}"
-              ${reviewLocked ? 'disabled' : ''}
-            >
-              Save Corrected Classifications
-            </button>
-          </div>
+            ${conflicts.length ? `
+              <div class="allergen-review-conflicts">
+                <strong>Conflicts requiring attention</strong>
+                ${renderStringList(conflicts)}
+              </div>
+            ` : ''}
+
+            <div class="allergen-review-panel" style="margin-top:12px;">
+              <strong>Previous review</strong>
+              ${renderLastReview(item.last_review)}
+            </div>
+          </details>
 
           <div class="allergen-review-actions">
             <button
               type="button"
-              class="btn"
-              data-review-toggle="${id}"
-              ${reviewLocked ? 'disabled' : ''}
-            >
-              Correct Classification
-            </button>
-
-            <button
-              type="button"
-              class="btn apply-button"
-              data-review-action="approved"
+              class="btn btn-dark"
+              data-review-action="save"
               data-review-id="${id}"
               ${reviewLocked ? 'disabled' : ''}
             >
-              I Verified - Apply Allergens
+              Save allergen review
             </button>
 
             <button
@@ -1243,7 +1424,7 @@
         return;
       }
 
-      if (!['approved', 'rejected', 'corrected'].includes(decision)) {
+      if (decision !== 'save' && decision !== 'rejected') {
         return;
       }
 
@@ -1264,105 +1445,14 @@
 
       const message = document.getElementById(`review-message-${id}`);
       const notesElement = document.getElementById(`review-notes-${id}`);
+      const verifiedElement = document.getElementById(`review-verified-${id}`);
 
       const buttons = card.querySelectorAll(
         'button[data-review-action]'
       );
 
       const notes = notesElement?.value.trim() || '';
-
-      const payload = {
-        decision,
-        notes
-      };
-
-      if (decision === 'approved') {
-        payload.reviewConfirmed = true;
-      }
-
-      if (decision === 'corrected') {
-        const tagsElement = document.getElementById(
-          `correction-tags-${id}`
-        );
-
-        const confirmElement = document.getElementById(
-          `correction-confirm-${id}`
-        );
-
-        if (!tagsElement || !confirmElement) return;
-
-        if (!confirmElement.checked) {
-          message.style.color = '#c62828';
-          message.textContent =
-            'Confirm that you checked the actual ingredients and cross-contact information.';
-          return;
-        }
-
-        const allowedTags = new Set([
-          'none',
-          'milk', 'dairy', 'lactose',
-          'egg',
-          'fish',
-          'shellfish',
-          'seafood',
-          'soy',
-          'peanut',
-          'tree_nut',
-          'nuts',
-          'wheat',
-          'gluten'
-        ]);
-
-        const finalTags = [
-          ...new Set(
-            tagsElement.value
-              .split(',')
-              .map(tag => tag.trim().toLowerCase())
-              .filter(Boolean)
-          )
-        ];
-
-        if (!finalTags.length) {
-          message.style.color = '#c62828';
-          message.textContent =
-            'Enter at least one final allergen classification.';
-          return;
-        }
-
-        const unsupported = finalTags.filter(
-          tag => !allowedTags.has(tag)
-        );
-
-        if (unsupported.length) {
-          message.style.color = '#c62828';
-          message.textContent =
-            'Unsupported classifications: ' + unsupported.join(', ');
-          return;
-        }
-
-        if (
-          finalTags.includes('none') &&
-          finalTags.length !== 1
-        ) {
-          message.style.color = '#c62828';
-          message.textContent =
-            'None cannot be combined with other classifications.';
-          return;
-        }
-
-        if (finalTags.includes('none')) {
-          const confirmedNone = confirm(
-            'You entered NONE.\n\n' +
-            'Have you verified the actual ingredients and cross-contact ' +
-            'information and confirmed that no relevant allergens are present?'
-          );
-
-          if (!confirmedNone) return;
-        }
-
-        payload.finalAllergenTags = finalTags;
-        payload.reviewConfirmed = true;
-      }
+      const reviewConfirmed = verifiedElement?.checked === true;
 
       if (decision === 'rejected') {
         const confirmed = confirm(
@@ -1372,6 +1462,66 @@
         );
 
         if (!confirmed) return;
+
+        buttons.forEach(button => {
+          button.disabled = true;
+        });
+
+        message.style.color = '#555';
+        message.textContent = 'Recording rejection...';
+
+        try {
+          const response = await fetch(
+            `${API_BASE}/foods/${encodeURIComponent(id)}/review`,
+            {
+              method: 'POST',
+              headers: authHeaders(),
+              body: JSON.stringify({
+                decision,
+                notes
+              })
+            }
+          );
+
+          await readResponse(response);
+
+          message.style.color = '#2e7d32';
+          message.textContent = 'Suggestions rejected successfully.';
+
+          await loadAllergenQueue(
+            document.getElementById('allergenReviewSearch').value
+          );
+
+          await loadFoods(currentSearch);
+
+        } catch (error) {
+          console.error('[Nutrition] Allergen review failed:', error);
+
+          message.style.color = '#c62828';
+          message.textContent = error.message;
+
+          buttons.forEach(button => {
+            button.disabled = false;
+          });
+        }
+
+        return;
+      }
+
+      if (!reviewConfirmed) {
+        message.style.color = '#c62828';
+        message.textContent =
+          'Confirm that you checked the actual ingredients and cross-contact information before saving.';
+        return;
+      }
+
+      const finalTags = getAllergenFinalTags(id);
+
+      if (!finalTags.length) {
+        message.style.color = '#c62828';
+        message.textContent =
+          'Select the allergens present, or select "No relevant allergens found".';
+        return;
       }
 
       buttons.forEach(button => {
@@ -1379,14 +1529,7 @@
       });
 
       message.style.color = '#555';
-
-      if (decision === 'approved') {
-        message.textContent = 'Applying allergen classifications...';
-      } else if (decision === 'corrected') {
-        message.textContent = 'Saving corrected classifications...';
-      } else {
-        message.textContent = 'Recording rejection...';
-      }
+      message.textContent = 'Saving allergen review...';
 
       try {
         const response = await fetch(
@@ -1394,23 +1537,19 @@
           {
             method: 'POST',
             headers: authHeaders(),
-            body: JSON.stringify(payload)
+            body: JSON.stringify({
+              decision: 'corrected',
+              notes,
+              reviewConfirmed: true,
+              finalAllergenTags: finalTags
+            })
           }
         );
 
         await readResponse(response);
 
         message.style.color = '#2e7d32';
-
-        if (decision === 'approved') {
-          message.textContent =
-            'Allergen classifications applied successfully.';
-        } else if (decision === 'corrected') {
-          message.textContent =
-            'Corrected allergen classifications saved successfully.';
-        } else {
-          message.textContent = 'Suggestions rejected successfully.';
-        }
+        message.textContent = 'Allergen review saved successfully.';
 
         await loadAllergenQueue(
           document.getElementById('allergenReviewSearch').value
@@ -1432,28 +1571,18 @@
     document.getElementById('allergenReviewSection').addEventListener(
       'click',
       event => {
-        const toggleButton = event.target.closest(
-          'button[data-review-toggle]'
-        );
+        const chip = event.target.closest('.allergen-chip');
 
-        if (toggleButton) {
-          const id = Number(toggleButton.dataset.reviewToggle);
-
-          if (!Number.isInteger(id) || id <= 0) return;
-
-          const editor = document.getElementById(
-            `correction-editor-${id}`
+        if (chip) {
+          const chipId = Number(
+            event.target.closest('.allergen-review-card')?.dataset.reviewId
           );
 
-          if (!editor) return;
+          if (!Number.isInteger(chipId) || chipId <= 0) return;
 
-          const isHidden = editor.style.display === 'none';
+          if (chip.disabled) return;
 
-          editor.style.display = isHidden ? 'block' : 'none';
-          toggleButton.textContent = isHidden
-            ? 'Close Correction'
-            : 'Correct Classification';
-
+          toggleAllergenSelection(chipId, chip.dataset.allergen);
           return;
         }
 
@@ -1468,7 +1597,7 @@
 
         if (!Number.isInteger(id) || id <= 0) return;
 
-        if (!['approved', 'rejected', 'corrected'].includes(decision)) {
+        if (decision !== 'save' && decision !== 'rejected') {
           return;
         }
 

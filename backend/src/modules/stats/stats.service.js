@@ -24,7 +24,10 @@ const getDashboardStats = async () => {
       `SELECT COUNT(*)::int AS count
        FROM loyalty_transactions
        WHERE type = 'redeem'
-         AND created_at::date = CURRENT_DATE`
+         AND status = 'completed'
+         AND redeemed_at IS NOT NULL
+         AND redeemed_at::date = CURRENT_DATE
+         AND description <> 'QR generated - pending scan'`
     )
   ]);
 
@@ -63,7 +66,9 @@ const getAnalyticsStats = async () => {
     pool.query(
       `SELECT COALESCE(SUM(ABS(points)), 0)::int AS total
        FROM loyalty_transactions
-       WHERE type = 'redeem'`
+       WHERE type = 'redeem'
+         AND status = 'completed'
+         AND description <> 'QR generated - pending scan'`
     ),
     pool.query(
       `SELECT COUNT(*)::int AS count FROM rewards WHERE is_active = true`

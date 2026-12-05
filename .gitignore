@@ -31,3 +31,5 @@ ai-training-platform/logs/
 
 # Database backups
 database-backups/
+
+AGENTS.md

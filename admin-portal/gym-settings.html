@@ -52,21 +52,6 @@
       </section>
 
       <section class="content-card">
-        <h2>Gym Attendance Check-in</h2>
-        <p style="font-size:13px;color:#555;margin-bottom:12px;">
-          Verify a member's attendance by scanning/pasting their QR token or entering their 6-digit code.
-          Verified visits count toward the weekly 3-visit challenge.
-        </p>
-        <div class="form-row">
-          <input type="text" id="attendanceToken" placeholder="Paste QR token (from member QR)" />
-          <input type="text" id="attendanceCode" placeholder="6-digit code" maxlength="6" inputmode="numeric" />
-          <button type="button" class="btn btn-dark" id="verifyAttendanceBtn">Verify Attendance</button>
-        </div>
-        <p id="attendanceMsg" style="margin-top:8px;font-size:13px;"></p>
-        <div id="attendanceResult" style="display:none;margin-top:12px;padding:12px;border:1px solid #ddd;border-radius:8px;background:#fafafa;"></div>
-      </section>
-
-      <section class="content-card">
         <h2 id="rewardFormTitle">Add Redeemable Reward</h2>
         <form id="rewardForm">
           <input type="hidden" id="reward_id" />
@@ -264,53 +249,6 @@
         alert(err.message);
       }
     };
-
-    document.getElementById('verifyAttendanceBtn').addEventListener('click', async () => {
-      const msg = document.getElementById('attendanceMsg');
-      const box = document.getElementById('attendanceResult');
-      const token = document.getElementById('attendanceToken').value.trim();
-      const code = document.getElementById('attendanceCode').value.trim();
-
-      msg.textContent = '';
-      box.style.display = 'none';
-
-      if ((!token && !code) || (token && code)) {
-        msg.style.color = '#c62828';
-        msg.textContent = 'Provide either the QR token or the 6-digit code, not both.';
-        return;
-      }
-
-      try {
-        const res = await fetch(API_BASE + '/gym/attendance/check-in', {
-          method: 'POST',
-          headers: authHeaders(),
-          body: JSON.stringify(token ? { token } : { code })
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.message || 'Verification failed');
-
-        const result = data.result || {};
-        const challenge = result.weekly_challenge || {};
-        const member = result.member || {};
-
-        msg.style.color = '#2e7d32';
-        msg.textContent = data.message || 'Gym attendance verified.';
-        box.innerHTML = `
-          <strong>${member.full_name || member.email || 'Member'}</strong>
-          <div>Verified: ${result.attendance?.attendance_at || 'just now'}</div>
-          <div>Weekly visits: ${challenge.visits ?? 0} / ${challenge.target ?? 3}</div>
-          <div>Points awarded: ${challenge.points_awarded ? (challenge.reward_points || 0) : 0}</div>
-          <div>Total points: ${result.total_points ?? 0}</div>
-        `;
-        box.style.display = 'block';
-
-        document.getElementById('attendanceToken').value = '';
-        document.getElementById('attendanceCode').value = '';
-      } catch (err) {
-        msg.style.color = '#c62828';
-        msg.textContent = err.message;
-      }
-    });
 
     loadSettings();
     loadRewards();
