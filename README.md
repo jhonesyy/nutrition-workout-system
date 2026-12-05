@@ -1,37 +1,55 @@
 # NutriFit — Nutrition & Workout System
 
-A full-stack nutrition and workout recommendation platform with AI-powered suggestions, loyalty rewards, gym management, and health tracking.
+**Capstone project for House of Strength GYM**
 
-**Live Admin Portal:** [https://nutrition-workout-system-admin-port.vercel.app](https://nutrition-workout-system-admin-port.vercel.app)
+A full-stack web platform for nutrition tracking, workout logging, AI-powered recommendations, loyalty rewards, and gym management.
+
+> **Live Admin Portal:** [https://nutrition-workout-system-admin-port.vercel.app](https://nutrition-workout-system-admin-port.vercel.app)
+
+---
+
+## Overview
+
+NutriFit is a complete web-based system designed for gym members and staff. It provides:
+
+- Daily nutrition and workout tracking
+- Personalized AI coaching (nutrition + workout plans)
+- Loyalty / rewards system with QR codes
+- Health profile & physique baseline tracking
+- Role-based access (Member, Gym Manager, Admin, Super Admin)
+- Full admin dashboard for content and user management
+
+**Important:** This is a **web-only** system. There is no native mobile app (no Android/iOS, no HealthKit / Health Connect). All health data is entered manually through the web portals.
 
 ---
 
 ## Features
 
-- **User & Role Management** — Members, Gym Managers, Admins, Super Admins
-- **Nutrition Tracking** — Food database, meal logging, macros, allergens
-- **Workout System** — Exercise library, workout logging, progress tracking
-- **AI Recommendations** — Personalized nutrition & workout suggestions (Groq + Gemini)
-- **Loyalty Program** — Points, QR code generation & scanning, rewards
-- **Health Profiles** — Body metrics, goals, activity level, physique baseline
-- **Gym Management** — Settings, analytics, user oversight
-- **Admin Portal** — Full dashboard for managing users, content, and AI settings
-- **Member Portal** — Clean interface for daily tracking and AI chat
+| Area | Features |
+|------|----------|
+| **Authentication & Roles** | JWT auth, role-based access (Member / Gym Manager / Admin / Super Admin) |
+| **Nutrition** | Food database, meal logging, macros, allergen tracking |
+| **Workouts** | Exercise library, workout logging, progress tracking |
+| **AI Assistant** | Personalized recommendations & chat (Groq + Google Gemini) |
+| **Loyalty Program** | Points, QR code generation/scanning, rewards, redemptions |
+| **Health Profiles** | Body metrics, goals, activity level, physique baseline |
+| **Gym Management** | Settings, analytics, user oversight |
+| **Admin Portal** | Full dashboard for users, content, AI settings, and analytics |
+| **Member Portal** | Clean interface for daily tracking and AI chat |
 
 ---
 
 ## Tech Stack
 
-| Layer              | Technology                          |
-|--------------------|-------------------------------------|
-| Backend            | Node.js, Express.js                 |
-| Database           | PostgreSQL                          |
-| Authentication     | JWT + bcrypt                        |
-| Validation         | Joi                                 |
-| AI (Runtime)       | Groq SDK + Google Generative AI     |
-| AI Training        | Python (PyTorch / Transformers)     |
-| Frontend           | Vanilla HTML, CSS, JavaScript       |
-| Deployment         | Vercel (Admin Portal)               |
+| Layer | Technology |
+|-------|------------|
+| **Frontend** | Vanilla HTML, CSS, JavaScript |
+| **Backend** | Node.js + Express.js |
+| **Database** | PostgreSQL |
+| **Auth** | JWT + bcrypt |
+| **AI (Runtime)** | Groq SDK + Google Generative AI |
+| **AI Training** | Python (PyTorch / Transformers) — optional local training platform |
+| **Deployment** | Vercel (Admin Portal) · Railway / Render / similar for Backend + PostgreSQL |
 
 ---
 
@@ -39,13 +57,13 @@ A full-stack nutrition and workout recommendation platform with AI-powered sugge
 
 ```
 nutrition-workout-system/
-├── admin-portal/               # Admin + Member frontend (HTML/JS)
-│   ├── member-portal/          # Member-facing pages
+├── admin-portal/                 # Admin + Member frontend (static HTML/JS)
+│   ├── member-portal/            # Member-facing pages
 │   ├── *.html / *.js / *.css
 │   └── api.js
 ├── backend/
 │   ├── src/
-│   │   ├── modules/            # Feature modules
+│   │   ├── modules/              # Feature modules
 │   │   │   ├── auth/
 │   │   │   ├── users/
 │   │   │   ├── nutrition/
@@ -58,18 +76,20 @@ nutrition-workout-system/
 │   │   ├── middleware/
 │   │   ├── config/
 │   │   ├── services/
+│   │   ├── utils/
 │   │   ├── app.js
 │   │   └── server.js
-│   ├── sql/                    # Schema + migrations
+│   ├── sql/                      # Schema + SQL migrations
+│   ├── migrations/               # node-pg-migrate files
 │   ├── data/
 │   └── scripts/
-├── ai-training-platform/       # Local model training & data pipeline
+├── ai-training-platform/         # Optional local model training & data pipeline
 │   ├── data/
 │   ├── models/
 │   ├── train.py
 │   ├── inference.py
+│   ├── ai_server.py
 │   └── requirements.txt
-├── .gitignore
 ├── package.json
 └── README.md
 ```
@@ -80,7 +100,7 @@ nutrition-workout-system/
 
 - **Node.js** ≥ 18
 - **PostgreSQL** ≥ 14
-- **Python** ≥ 3.10 (only if you want to train models)
+- **Python** ≥ 3.10 *(only required if you want to train local models)*
 - Git
 
 ---
@@ -101,37 +121,37 @@ cd backend
 npm install
 ```
 
-Create a `.env` file in the `backend/` folder (see Environment Variables below).
+Create a `.env` file in the `backend/` directory (see Environment Variables section below).
 
-Run the database schema:
+Apply the database schema:
 
 ```bash
 psql -U your_user -d your_database -f sql/schema.sql
-# Then run any additional migration files in order if needed
+# Then run additional migration files in order if needed
 ```
 
 Start the server:
 
 ```bash
-npm run dev          # with nodemon
+npm run dev          # development (nodemon)
 # or
-npm start
+npm start            # production
 ```
 
-Backend runs on `http://localhost:5000` (or the port defined in `.env`).
+Backend runs at `http://localhost:5000` (or the port set in `.env`).
 
 ### 3. Frontend (Admin + Member Portal)
 
 The frontend is static HTML/JS.
 
-You can serve it with any static server:
+You can serve it with any static file server:
 
 ```bash
-# Using VS Code Live Server, or:
 npx serve admin-portal
+# or use VS Code Live Server
 ```
 
-Or open the HTML files directly while the backend is running (CORS is configured for local development).
+You can also open the HTML files directly while the backend is running (CORS is configured for local development).
 
 ### 4. AI Training Platform (Optional)
 
@@ -142,9 +162,9 @@ source venv/bin/activate          # Windows: venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-See the scripts (`train.py`, `inference.py`, `generate_training_data.py`) for usage.
+See `train.py`, `inference.py`, and `generate_training_data.py` for usage.
 
-> **Important:** Never commit the `venv/` folder or large model weights.
+> **Never commit** the `venv/` folder or large model weights.
 
 ---
 
@@ -176,62 +196,77 @@ CORS_ORIGIN=http://localhost:5500
 
 ## API Overview
 
-Base URL: `http://localhost:5000/api`
+**Base URL:** `http://localhost:5000/api`
 
-| Endpoint Prefix     | Description                     |
-|---------------------|---------------------------------|
-| `/auth`             | Register, login, token refresh  |
-| `/users`            | User profiles & management      |
-| `/foods`            | Food database                   |
-| `/meals`            | Meal logging                    |
-| `/workouts`         | Exercises & workout logs        |
-| `/loyalty`          | Points, QR codes, redemptions   |
-| `/health`           | Health metrics & goals          |
-| `/gym`              | Gym settings                    |
-| `/stats`            | Analytics                       |
-| `/ai`               | AI chat & recommendations       |
+| Prefix | Description |
+|--------|-------------|
+| `/auth` | Register, login, token refresh |
+| `/users` | User profiles & management |
+| `/foods` | Food database |
+| `/meals` | Meal logging |
+| `/workouts` | Exercises & workout logs |
+| `/loyalty` | Points, QR codes, redemptions |
+| `/health` | Health metrics & goals |
+| `/gym` | Gym settings |
+| `/stats` | Analytics |
+| `/ai` | AI chat & recommendations |
 
-All protected routes require a valid JWT in the `Authorization: Bearer <token>` header.
+All protected routes require a valid JWT in the header:
+
+```
+Authorization: Bearer <token>
+```
 
 ---
 
 ## Database
 
-The main schema lives in:
+- Main schema: `backend/sql/schema.sql`
+- Additional SQL migrations: `backend/sql/`
+- node-pg-migrate files: `backend/migrations/`
 
-```
-backend/sql/schema.sql
-```
-
-Additional migration files exist for specific features (AI tables, workout logs, physique baseline, etc.). Run them in chronological order after the main schema.
+Run migrations in chronological order after the base schema.
 
 ---
 
 ## Deployment Notes
 
 - **Admin Portal** is already deployed on Vercel.
-- Backend should be deployed on a service that supports Node.js + PostgreSQL (Railway, Render, Fly.io, DigitalOcean, etc.).
-- Make sure to set all environment variables in your hosting platform.
+- Deploy the backend on any platform that supports Node.js + PostgreSQL (Railway, Render, Fly.io, DigitalOcean, etc.).
+- Set all environment variables in your hosting provider.
 - Update the `allowedOrigins` array in `backend/src/app.js` with your production frontend URL.
+
+---
+
+## Roadmap
+
+- [ ] Proper database migration tooling (already partially using `node-pg-migrate`)
+- [ ] Unit & integration test suite
+- [ ] Docker + docker-compose setup
+- [ ] TypeScript migration for the backend
+- [ ] Modern frontend framework (React / Vue / Svelte)
+- [ ] Improved AI personalization
+- [ ] Wearable / device data import (future consideration)
 
 ---
 
 ## Contributing
 
 1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/amazing-feature`)
+2. Create a feature branch (`git checkout -b feature/your-feature`)
 3. Commit your changes
 4. Push to the branch
 5. Open a Pull Request
 
-Please keep the code clean and add comments where logic is complex.
+Please keep the code clean and add comments where the logic is complex.
 
 ---
 
 ## License
 
-This project is currently unlicensed.  
-You may add an MIT License (or another license of your choice) later.
+This project is currently **unlicensed**.
+
+You may add an MIT (or other) license later if desired.
 
 ---
 
@@ -239,17 +274,4 @@ You may add an MIT License (or another license of your choice) later.
 
 **jhonesyy**  
 GitHub: [https://github.com/jhonesyy](https://github.com/jhonesyy)
-
----
-
-## Roadmap / Ideas
-
-- [ ] Proper database migration tool (Knex / Prisma / node-pg-migrate)
-- [ ] Unit & integration tests
-- [ ] Docker + docker-compose setup
-- [ ] TypeScript migration (backend)
-- [ ] Better frontend framework (React / Vue / Svelte)
-- [ ] Mobile app (React Native / Flutter)
-- [ ] More advanced AI personalization
-- [ ] Wearable integrations
 ```
