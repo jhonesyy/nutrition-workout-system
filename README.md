@@ -54,16 +54,14 @@ NutriFit is a complete web-based system designed for gym members and staff. It p
 ---
 
 ## Project Structure
-
-```
 nutrition-workout-system/
-├── admin-portal/                 # Admin + Member frontend (static HTML/JS)
-│   ├── member-portal/            # Member-facing pages
+├── admin-portal/               # Admin + Member frontend (HTML/JS)
+│   ├── member-portal/          # Member-facing pages
 │   ├── *.html / *.js / *.css
 │   └── api.js
 ├── backend/
 │   ├── src/
-│   │   ├── modules/              # Feature modules
+│   │   ├── modules/            # Feature modules
 │   │   │   ├── auth/
 │   │   │   ├── users/
 │   │   │   ├── nutrition/
@@ -76,23 +74,22 @@ nutrition-workout-system/
 │   │   ├── middleware/
 │   │   ├── config/
 │   │   ├── services/
-│   │   ├── utils/
 │   │   ├── app.js
 │   │   └── server.js
-│   ├── sql/                      # Schema + SQL migrations
-│   ├── migrations/               # node-pg-migrate files
+│   ├── sql/                    # Schema + migrations
 │   ├── data/
 │   └── scripts/
-├── ai-training-platform/         # Optional local model training & data pipeline
+├── ai-training-platform/       # Local model training & data pipeline
 │   ├── data/
 │   ├── models/
 │   ├── train.py
 │   ├── inference.py
-│   ├── ai_server.py
 │   └── requirements.txt
+├── .gitignore
 ├── package.json
 └── README.md
-```
+
+Text
 
 ---
 
@@ -112,33 +109,30 @@ nutrition-workout-system/
 ```bash
 git clone https://github.com/jhonesyy/nutrition-workout-system.git
 cd nutrition-workout-system
-```
-
-### 2. Backend Setup
-
-```bash
+2. Backend Setup
+Bash
 cd backend
 npm install
-```
+Create a .env file in the backend/ directory (see Environment Variables section below).
 
-Create a `.env` file in the `backend/` directory (see Environment Variables section below).
+Create a `.env` file in the `backend/` folder (see Environment Variables below).
 
-Apply the database schema:
+Run the database schema:
 
 ```bash
 psql -U your_user -d your_database -f sql/schema.sql
-# Then run additional migration files in order if needed
+# Then run any additional migration files in order if needed
 ```
 
 Start the server:
 
 ```bash
-npm run dev          # development (nodemon)
+npm run dev          # with nodemon
 # or
-npm start            # production
+npm start
 ```
 
-Backend runs at `http://localhost:5000` (or the port set in `.env`).
+Backend runs on `http://localhost:5000` (or the port defined in `.env`).
 
 ### 3. Frontend (Admin + Member Portal)
 
@@ -147,32 +141,28 @@ The frontend is static HTML/JS.
 You can serve it with any static file server:
 
 ```bash
+# Using VS Code Live Server, or:
 npx serve admin-portal
-# or use VS Code Live Server
 ```
 
-You can also open the HTML files directly while the backend is running (CORS is configured for local development).
+Or open the HTML files directly while the backend is running (CORS is configured for local development).
 
-### 4. AI Training Platform (Optional)
-
-```bash
+4. AI Training Platform (Optional)
+Bash
 cd ai-training-platform
 python -m venv venv
 source venv/bin/activate          # Windows: venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-See `train.py`, `inference.py`, and `generate_training_data.py` for usage.
+See the scripts (`train.py`, `inference.py`, `generate_training_data.py`) for usage.
 
-> **Never commit** the `venv/` folder or large model weights.
+> **Important:** Never commit the `venv/` folder or large model weights.
 
----
+Environment Variables
+Create backend/.env:
 
-## Environment Variables
-
-Create `backend/.env`:
-
-```env
+Properties
 # Server
 PORT=5000
 NODE_ENV=development
@@ -196,77 +186,62 @@ CORS_ORIGIN=http://localhost:5500
 
 ## API Overview
 
-**Base URL:** `http://localhost:5000/api`
+Base URL: `http://localhost:5000/api`
 
-| Prefix | Description |
-|--------|-------------|
-| `/auth` | Register, login, token refresh |
-| `/users` | User profiles & management |
-| `/foods` | Food database |
-| `/meals` | Meal logging |
-| `/workouts` | Exercises & workout logs |
-| `/loyalty` | Points, QR codes, redemptions |
-| `/health` | Health metrics & goals |
-| `/gym` | Gym settings |
-| `/stats` | Analytics |
-| `/ai` | AI chat & recommendations |
+| Endpoint Prefix     | Description                     |
+|---------------------|---------------------------------|
+| `/auth`             | Register, login, token refresh  |
+| `/users`            | User profiles & management      |
+| `/foods`            | Food database                   |
+| `/meals`            | Meal logging                    |
+| `/workouts`         | Exercises & workout logs        |
+| `/loyalty`          | Points, QR codes, redemptions   |
+| `/health`           | Health metrics & goals          |
+| `/gym`              | Gym settings                    |
+| `/stats`            | Analytics                       |
+| `/ai`               | AI chat & recommendations       |
 
-All protected routes require a valid JWT in the header:
-
-```
-Authorization: Bearer <token>
-```
+All protected routes require a valid JWT in the `Authorization: Bearer <token>` header.
 
 ---
 
 ## Database
 
-- Main schema: `backend/sql/schema.sql`
-- Additional SQL migrations: `backend/sql/`
-- node-pg-migrate files: `backend/migrations/`
+The main schema lives in:
 
-Run migrations in chronological order after the base schema.
+```
+backend/sql/schema.sql
+```
+
+Additional migration files exist for specific features (AI tables, workout logs, physique baseline, etc.). Run them in chronological order after the main schema.
 
 ---
 
 ## Deployment Notes
 
 - **Admin Portal** is already deployed on Vercel.
-- Deploy the backend on any platform that supports Node.js + PostgreSQL (Railway, Render, Fly.io, DigitalOcean, etc.).
-- Set all environment variables in your hosting provider.
+- Backend should be deployed on a service that supports Node.js + PostgreSQL (Railway, Render, Fly.io, DigitalOcean, etc.).
+- Make sure to set all environment variables in your hosting platform.
 - Update the `allowedOrigins` array in `backend/src/app.js` with your production frontend URL.
-
----
-
-## Roadmap
-
-- [ ] Proper database migration tooling (already partially using `node-pg-migrate`)
-- [ ] Unit & integration test suite
-- [ ] Docker + docker-compose setup
-- [ ] TypeScript migration for the backend
-- [ ] Modern frontend framework (React / Vue / Svelte)
-- [ ] Improved AI personalization
-- [ ] Wearable / device data import (future consideration)
 
 ---
 
 ## Contributing
 
 1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/your-feature`)
+2. Create a feature branch (`git checkout -b feature/amazing-feature`)
 3. Commit your changes
 4. Push to the branch
 5. Open a Pull Request
 
-Please keep the code clean and add comments where the logic is complex.
+Please keep the code clean and add comments where logic is complex.
 
 ---
 
 ## License
 
-This project is currently **unlicensed**.
-
-You may add an MIT (or other) license later if desired.
+This project is currently unlicensed.  
+You may add an MIT License (or another license of your choice) later.
 
 ---
 
@@ -274,4 +249,17 @@ You may add an MIT (or other) license later if desired.
 
 **jhonesyy**  
 GitHub: [https://github.com/jhonesyy](https://github.com/jhonesyy)
+
+---
+
+## Roadmap / Ideas
+
+- [ ] Proper database migration tool (Knex / Prisma / node-pg-migrate)
+- [ ] Unit & integration tests
+- [ ] Docker + docker-compose setup
+- [ ] TypeScript migration (backend)
+- [ ] Better frontend framework (React / Vue / Svelte)
+- [ ] Mobile app (React Native / Flutter)
+- [ ] More advanced AI personalization
+- [ ] Wearable integrations
 ```
