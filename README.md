@@ -50,7 +50,7 @@ NutriFit is a complete web-based system designed for gym members and staff. It p
 | **Auth** | JWT + bcrypt |
 | **AI (Runtime)** | Groq SDK + Google Generative AI |
 | **AI Training** | Python (PyTorch / Transformers) — optional local training platform |
-| **Deployment** | Vercel (Admin Portal) · Railway / Render / similar for Backend + PostgreSQL |
+| **Deployment** | Vercel (Admin Portal) · Render / similar for Backend + PostgreSQL /Neon|
 
 ---
 
