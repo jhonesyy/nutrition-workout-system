@@ -31,7 +31,7 @@ NutriFit is a complete web-based system designed for gym members and staff. It p
 | **Authentication & Roles** | JWT auth, role-based access (Member / Gym Manager / Admin / Super Admin) |
 | **Nutrition** | Food database, meal logging, macros, allergen tracking |
 | **Workouts** | Exercise library, workout logging, progress tracking |
-| **AI Assistant** | Personalized recommendations & chat (Groq + Google Gemini) |
+| **AI Assistant** | Personalized recommendations & chat (Groq + Cloudflare) |
 | **Loyalty Program** | Points, QR code generation/scanning, rewards, redemptions |
 | **Health Profiles** | Body metrics, goals, activity level, physique baseline |
 | **Gym Management** | Settings, analytics, user oversight |
@@ -50,7 +50,7 @@ NutriFit is a complete web-based system designed for gym members and staff. It p
 | **Auth** | JWT + bcrypt |
 | **AI (Runtime)** | Groq SDK + Google Generative AI |
 | **AI Training** | Python (PyTorch / Transformers) — optional local training platform |
-| **Deployment** | Vercel (Admin Portal) · Render / similar for Backend + PostgreSQL /Neon|
+| **Deployment** | Vercel (Admin Portal) · Render / similar for Backend + PostgreSQL / Neon|
 
 ---
 
