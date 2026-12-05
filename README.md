@@ -5,7 +5,7 @@
 A full-stack web platform for nutrition tracking, workout logging, AI-powered recommendations, loyalty rewards, and gym management.
 
 > **Live Admin Portal:** [https://nutrition-workout-system-admin-port.vercel.app](https://nutrition-workout-system-admin-port.vercel.app)
-> **Live Admin Portal:** [[https://nutrition-workout-system-admin-port.vercel.app]([https://nutrition-workout-system-admin-port.vercel.app/member-portal/index.html)](https://nutrition-workout-system-admin-port.vercel.app](https://nutrition-workout-system-admin-port.vercel.app/member-portal/index.html))
+> **Live Member Portal:** [[https://nutrition-workout-system-admin-port.vercel.app]([https://nutrition-workout-system-admin-port.vercel.app/member-portal/index.html)](https://nutrition-workout-system-admin-port.vercel.app](https://nutrition-workout-system-admin-port.vercel.app/member-portal/index.html))
 
 ---
 
