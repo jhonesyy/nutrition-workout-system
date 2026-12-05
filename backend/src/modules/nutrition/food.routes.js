@@ -27,7 +27,12 @@ router.post(
   authorizeRoles('admin', 'super_admin'),
   reviewFoodAllergens
 );
-router.get('/', getFoods);
+router.get(
+  '/',
+  authenticateToken,
+  authorizeRoles('admin', 'super_admin'),
+  getFoods
+);
 
 router.get('/safe/list', authenticateToken, getSafeFoodsForUser);
 
@@ -37,6 +42,11 @@ router.put('/:id', authenticateToken, authorizeRoles('admin', 'super_admin'), up
 
 router.delete('/:id', authenticateToken, authorizeRoles('admin', 'super_admin'), deleteFood);
 
-router.get('/:id', getFood);
+router.get(
+  '/:id',
+  authenticateToken,
+  authorizeRoles('admin', 'super_admin'),
+  getFood
+);
 
 module.exports = router;

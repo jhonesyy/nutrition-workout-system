@@ -137,6 +137,11 @@ const getAllFoods = async (
   );
 
   const total = countResult.rows[0]?.total || 0;
+  const totalPages = Math.max(1, Math.ceil(total / limit));
+
+  // Keep requested pages inside the available range.
+  page = Math.min(page, totalPages);
+
   const offset = (page - 1) * limit;
   const foodValues = [...values, limit, offset];
 
@@ -157,7 +162,7 @@ const getAllFoods = async (
       page,
       limit,
       total,
-      totalPages: Math.ceil(total / limit),
+      totalPages,
       hasPreviousPage: page > 1,
       hasNextPage: offset + result.rows.length < total
     }
