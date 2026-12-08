@@ -154,6 +154,14 @@
       document.getElementById('rewardMsg').textContent = '';
     }
 
+    let rewardsList = [];
+    const esc = (s) => String(s == null ? '' : s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+
     async function loadRewards() {
       const tbody = document.getElementById('rewardsBody');
       try {
@@ -165,24 +173,40 @@
           tbody.innerHTML = '<tr><td colspan="6">No rewards yet</td></tr>';
           return;
         }
+        rewardsList = list;
         tbody.innerHTML = list.map(r => `
           <tr>
             <td>${r.id}</td>
-            <td>${r.name}</td>
+            <td>${esc(r.name)}</td>
             <td>${r.points_required}</td>
-            <td>${r.description || '-'}</td>
+            <td>${esc(r.description || '-')}</td>
             <td><span class="badge ${r.is_active ? 'success' : ''}">${r.is_active ? 'Active' : 'Inactive'}</span></td>
             <td>
-              <button class="btn" onclick='editReward(${JSON.stringify(r).replace(/'/g, "&#39;")})'>Edit</button>
+              <button class="btn" data-action="edit-reward" data-id="${r.id}">Edit</button>
               ${r.is_active
-                ? `<button class="btn" onclick="setRewardActive(${r.id}, false)" style="margin-left:4px;color:#c62828;">Deactivate</button>`
-                : `<button class="btn" onclick="setRewardActive(${r.id}, true)" style="margin-left:4px;color:#2e7d32;">Activate</button>`
+                ? `<button class="btn" data-action="toggle-reward" data-id="${r.id}" data-active="false" style="margin-left:4px;color:#c62828;">Deactivate</button>`
+                : `<button class="btn" data-action="toggle-reward" data-id="${r.id}" data-active="true" style="margin-left:4px;color:#2e7d32;">Activate</button>`
               }
             </td>
           </tr>
         `).join('');
+
+        // Delegated reward action handlers (no inline onclick / JSON in attributes).
+        tbody.addEventListener('click', (e) => {
+          const btn = e.target.closest('button[data-action]');
+          if (!btn) return;
+          const action = btn.dataset.action;
+          const id = Number(btn.dataset.id);
+          if (action === 'edit-reward') {
+            const reward = rewardsList.find((x) => x.id === id);
+            if (reward) editReward(reward);
+          } else if (action === 'toggle-reward') {
+            const toActive = btn.dataset.active === 'true';
+            setRewardActive(id, toActive);
+          }
+        });
       } catch (err) {
-        tbody.innerHTML = `<tr><td colspan="6" style="color:#c62828;">${err.message}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" style="color:#c62828;">${esc(err.message)}</td></tr>`;
       }
     }
 

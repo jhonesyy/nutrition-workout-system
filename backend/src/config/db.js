@@ -8,7 +8,7 @@ if (process.env.DATABASE_URL) {
   pool = new Pool({
     connectionString: process.env.DATABASE_URL,
     ssl: process.env.NODE_ENV === 'production'
-      ? { rejectUnauthorized: false }
+      ? { rejectUnauthorized: process.env.DB_SSL_REJECT_UNAUTHORIZED !== 'false' }
       : false,
     // Keep the multi-schema search path
     options: '-c search_path=core,food_database,nutrition,fitness_tracking,workout,loyalty,ai,gym,engagement'

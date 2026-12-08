@@ -75,6 +75,13 @@
       window.location.href = 'index.html';
     });
 
+    const esc = (s) => String(s == null ? '' : s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+
     async function loadLogs() {
       const tbody = document.getElementById('logsBody');
       try {
@@ -90,9 +97,9 @@
         }
         tbody.innerHTML = list.map(l => `
           <tr>
-            <td>${l.full_name || '-'}</td>
-            <td>${l.email || '-'}</td>
-            <td>${l.exercise_name || l.exercise_id || '-'}</td>
+            <td>${esc(l.full_name || '-')}</td>
+            <td>${esc(l.email || '-')}</td>
+            <td>${esc(l.exercise_name || l.exercise_id || '-')}</td>
             <td>${l.sets_completed ?? '-'}</td>
             <td>${l.reps_completed ?? '-'}</td>
             <td>${l.weight_kg != null ? l.weight_kg + ' kg' : '-'}</td>
@@ -100,7 +107,7 @@
           </tr>
         `).join('');
       } catch (err) {
-        tbody.innerHTML = `<tr><td colspan="7" style="color:#c62828;">${err.message}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="7" style="color:#c62828;">${esc(err.message)}</td></tr>`;
       }
     }
     loadLogs();

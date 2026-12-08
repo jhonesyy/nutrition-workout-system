@@ -58,6 +58,19 @@ const changePassword = async (req, res) => {
 
     return success(res, null, 'Password changed successfully');
   } catch (err) {
+    const message = err.message || '';
+    if (message === 'User not found') {
+      return notFound(res, 'User not found');
+    }
+    if (message === 'Current password is incorrect') {
+      return unauthorized(res, 'Current password is incorrect');
+    }
+    if (
+      message === 'current_password and new_password are required' ||
+      message === 'New password must be at least 8 characters'
+    ) {
+      return badRequest(res, message);
+    }
     return badRequest(res, err.message);
   }
 };

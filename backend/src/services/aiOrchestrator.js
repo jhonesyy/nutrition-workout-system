@@ -80,8 +80,7 @@ const normalizePythonAIUrl = (url) =>
 
 const PYTHON_AI_ENDPOINTS = [
   process.env.PYTHON_AI_API_URL ||
-    process.env.CUSTOM_AI_URL ||
-    'http://127.0.0.1:8000',
+    process.env.CUSTOM_AI_URL,
 
   process.env.PYTHON_AI_BACKUP_URL
 ]
@@ -533,30 +532,35 @@ async function executeGroq(message, history, userContext = {}) {
     };
   }
 
-  try {
-    const messages = [
-      {
-        role: 'system',
-        content: buildPersonaSystemPrompt(userContext)
-      },
-      ...normalizeHistory(history).map(item => ({
-        role: item.role,
-        content: item.content
-      })),
-      {
-        role: 'user',
-        content: message
-      }
-    ];
+    const controller = new AbortController();
+    let timeout = setTimeout(() => controller.abort(), DEFAULT_TIMEOUT_MS);
 
-    const completion = await groq.chat.completions.create({
-      model: GROQ_MODEL,
-      messages,
-      temperature: 0.5,
-      max_tokens: 2048
-    });
+    try {
+      const messages = [
+        {
+          role: 'system',
+          content: buildPersonaSystemPrompt(userContext)
+        },
+        ...normalizeHistory(history).map(item => ({
+          role: item.role,
+          content: item.content
+        })),
+        {
+          role: 'user',
+          content: message
+        }
+      ];
 
-    const responseTime = Date.now() - startTime;
+      const completion = await groq.chat.completions.create({
+        model: GROQ_MODEL,
+        messages,
+        temperature: 0.5,
+        max_tokens: 2048
+      }, { signal: controller.signal });
+
+      clearTimeout(timeout);
+
+      const responseTime = Date.now() - startTime;
 
     const rawText =
       completion.choices?.[0]?.message?.content;
@@ -584,6 +588,7 @@ async function executeGroq(message, history, userContext = {}) {
     };
 
   } catch (error) {
+    clearTimeout(timeout);
     const responseTime = Date.now() - startTime;
 
     await trackMetrics('groq', responseTime, false);

@@ -86,6 +86,13 @@
   <script>
     bootShell('activity.html');
 
+    const esc = (s) => String(s == null ? '' : s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+
     async function loadStats() {
       const workoutsElement = document.getElementById('statWeeklyWorkouts');
       const volumeElement = document.getElementById('statVolume');
@@ -143,16 +150,16 @@
         let html = '';
         groups.forEach(g => {
           const list = Array.isArray(g.exercises) ? g.exercises : [];
-          html += `<div style="margin:14px 0 6px"><strong>${g.focus}</strong><span class="muted"> — ${g.reason || ''}</span></div>`;
+          html += `<div style="margin:14px 0 6px"><strong>${esc(g.focus)}</strong><span class="muted"> — ${esc(g.reason || '')}</span></div>`;
           if (!list.length) {
             html += '<p class="muted" style="margin:4px 0 8px">No matching exercises.</p>';
             return;
           }
           html += list.map(e => `
             <div style="border:1px solid var(--border);border-radius:8px;padding:10px;margin-bottom:8px">
-              <strong>${e.name || 'Unknown'}</strong>
-              <span class="muted"> · ${e.muscle_group || '—'} · ${e.equipment || '—'} · ${e.difficulty || '—'}</span>
-              <div class="muted">Suggested: ${e.default_sets || 3} × ${e.default_reps || '10'}</div>
+              <strong>${esc(e.name || 'Unknown')}</strong>
+              <span class="muted"> · ${esc(e.muscle_group || '—')} · ${esc(e.equipment || '—')} · ${esc(e.difficulty || '—')}</span>
+              <div class="muted">Suggested: ${esc(e.default_sets || 3)} × ${esc(e.default_reps || '10')}</div>
               <button class="btn secondary" type="button"
                 data-id="${e.id}" data-name="${(e.name||'').replace(/"/g,'&quot;')}"
                 data-sets="${e.default_sets||3}" data-reps="${(e.default_reps||'10')}">Log this</button>

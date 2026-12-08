@@ -161,9 +161,9 @@ const changePassword = async (
     );
   }
 
-  if (newPassword.length < 6) {
+  if (newPassword.length < 8) {
     throw new Error(
-      'New password must be at least 6 characters'
+      'New password must be at least 8 characters'
     );
   }
 

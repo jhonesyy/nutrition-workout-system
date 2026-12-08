@@ -2,7 +2,7 @@ const axios = require('axios');
 const pool = require('../config/db');
 const crypto = require('crypto');
 
-const PYTHON_AI_API_URL = process.env.PYTHON_AI_API_URL || 'http://localhost:8000';
+const PYTHON_AI_API_URL = process.env.PYTHON_AI_API_URL || '';
 
 async function sendToPythonAI(userId, message, conversationHistory, userContext, endpoint = '/api/ai/chat') {
   try {
@@ -41,14 +41,14 @@ async function saveConversation(userId, conversationId, role, message, metadata 
 async function getConversationHistory(userId, conversationId, limit = 10) {
   try {
     const result = await pool.query(
-      `SELECT role, message, created_at 
-       FROM ai_conversations 
-       WHERE user_id = $1 AND conversation_id = $2 
-       ORDER BY created_at ASC 
+      `SELECT role, message, created_at
+       FROM ai_conversations
+       WHERE user_id = $1 AND conversation_id = $2
+       ORDER BY created_at DESC, id DESC
        LIMIT $3`,
       [userId, conversationId, limit]
     );
-    return result.rows;
+    return result.rows.reverse();
   } catch (error) {
     console.error('Failed to get conversation history:', error.message);
     return [];

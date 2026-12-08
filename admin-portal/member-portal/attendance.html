@@ -66,6 +66,13 @@
   <script>
     bootShell('attendance.html');
 
+    const esc = (s) => String(s == null ? '' : s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+
     let countdownTimer = null;
 
     function renderStatus(attendance) {
@@ -84,7 +91,7 @@
             : `Visit ${target} times this week to earn ${reward} points.`}
         </p>
         <p class="muted">
-          Week: ${a.week_start || '-'} to ${a.week_end || '-'}
+          Week: ${esc(a.week_start || '-')} to ${esc(a.week_end || '-')}
         </p>
       `;
 
@@ -116,7 +123,7 @@
         renderStatus(res.attendance || res);
       } catch (err) {
         document.getElementById('statusBox').innerHTML =
-          `<p class="msg err">${err.message}</p>`;
+          `<p class="msg err">${esc(err.message)}</p>`;
       }
     }
 

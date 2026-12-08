@@ -8,6 +8,13 @@
   <link rel="stylesheet" href="ai-chat.css">
 </head>
 <body>
+  <script>
+    const token = localStorage.getItem('token');
+    const user = JSON.parse(localStorage.getItem('user') || 'null');
+    if (!token || !user || !['admin', 'super_admin', 'gym_manager'].includes(user.role)) {
+      window.location.href = 'index.html';
+    }
+  </script>
   <div class="ai-chat-container" id="ai-chat-widget">
     <div class="ai-chat-header">
       <span>🤖 Multi-AI Fitness Assistant</span>

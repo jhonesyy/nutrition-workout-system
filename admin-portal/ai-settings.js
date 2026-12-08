@@ -105,7 +105,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       const errorRate = createMetricElement(
         'metric-detail-value',
-        `${metric.error_rate ?? 0}%`
+        `${metric.error_rate ?? '0%'}`
       );
 
       if (Number(metric.error_count) > 0) {

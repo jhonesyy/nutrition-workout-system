@@ -9,6 +9,8 @@ const {
   foodHasReviewedAllergens,
   foodMatchesAllergens
 } = require('../utils/allergen.utils');
+
+const { sanitizeProviderError } = require('./aiOrchestrator');
 // ============================================================
 // AI CLIENTS
 // ============================================================
@@ -942,7 +944,7 @@ Rules:
         candidateCount: exerciseCandidates.length,
         databaseBacked: true,
         fallback: true,
-        reason: aiError.message,
+        reason: sanitizeProviderError(aiError.message),
       },
     };
   }
@@ -962,7 +964,7 @@ Rules:
         databaseBacked: true,
         fallback: true,
         parseError: true,
-        reason: parseError.message,
+        reason: sanitizeProviderError(parseError.message),
       },
     };
   }
@@ -990,7 +992,7 @@ Rules:
         candidateCount: exerciseCandidates.length,
         databaseBacked: true,
         fallback: true,
-        validationError: validationError.message,
+        validationError: sanitizeProviderError(validationError.message),
       },
     };
   }

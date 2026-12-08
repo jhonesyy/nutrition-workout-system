@@ -19,9 +19,9 @@ CREATE TABLE IF NOT EXISTS ai_config (
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
--- Initialize default configuration
+-- Initialize default configuration (matches runtime defaults in aiOrchestrator.js)
 INSERT INTO ai_config (config_key, config_value) 
 VALUES 
-    ('default_provider', 'groq'),
-    ('enabled_providers', 'groq,cloudflare')
+    ('default_provider', 'custom'),
+    ('enabled_providers', 'custom,groq,cloudflare')
 ON CONFLICT (config_key) DO NOTHING;

@@ -1,5 +1,6 @@
 
 const pool = require('../../config/db');
+const { configureCloudinary } = require('../../config/cloudinary');
 
 // ======================
 // EXERCISE MANAGEMENT
@@ -123,7 +124,33 @@ const updateExercise = async (id, data) => {
   return result.rows[0] || null;
 };
 
+const deleteFromCloudinary = async (publicId) => {
+  if (!publicId) return;
+  try {
+    const cloudinary = configureCloudinary();
+    await cloudinary.uploader.destroy(publicId, {
+      resource_type: 'video',
+      invalidate: true
+    });
+  } catch (error) {
+    console.error('Cloudinary exercise video cleanup failed:', error.message);
+  }
+};
+
 const deleteExercise = async (id) => {
+  const existing = await pool.query(
+    `SELECT id, name, video_public_id
+     FROM exercises
+     WHERE id = $1`,
+    [id]
+  );
+  const exercise = existing.rows[0];
+  if (!exercise) return null;
+
+  if (exercise.video_public_id) {
+    await deleteFromCloudinary(exercise.video_public_id);
+  }
+
   const result = await pool.query(
     `DELETE FROM exercises
      WHERE id = $1
@@ -174,8 +201,8 @@ const logWorkout = async (userId, data) => {
     ? Number(sets_completed)
     : null;
 
-  if (sets != null && (Number.isNaN(sets) || sets < 0 || sets > 100)) {
-    throw new Error('sets_completed must be between 0 and 100');
+  if (sets != null && (Number.isNaN(sets) || sets <= 0 || sets > 100)) {
+    throw new Error('sets_completed must be between 1 and 100');
   }
 
   const weight = weight_kg != null
