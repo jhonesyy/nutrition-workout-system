@@ -1,4 +1,4 @@
-﻿
+
 <!doctype html>
 <html lang="en">
 
@@ -551,7 +551,19 @@
         align-self: flex-start;
       }
     }
-  </style>
+
+/* ---- Exercise Guide accordion (optional video; collapsed default; responsive) ---- */
+.exercise-guide { margin-top: 12px; border: 1px solid var(--border, #26372c); border-radius: 12px; background: var(--surface, #0e1511); overflow: hidden; }
+.exercise-guide > summary { cursor: pointer; list-style: none; padding: 12px 14px; font-weight: 750; font-size: .92rem; color: var(--accent, #b8f36c); display: flex; align-items: center; gap: 8px; min-height: 44px; touch-action: manipulation; }
+.exercise-guide > summary::-webkit-details-marker { display: none; }
+.exercise-guide > summary::after { content: "+"; margin-left: auto; color: var(--muted, #9aa99e); font-weight: 800; }
+.exercise-guide[open] > summary::after { content: "–"; }
+.exercise-guide-play { display: inline-flex; width: 18px; height: 18px; align-items: center; justify-content: center; font-size: .7rem; border-radius: 50%; background: var(--accent-soft, rgba(184,243,108,.12)); }
+.exercise-guide-panel { padding: 0 14px 14px; }
+.exercise-guide-video { display: block; width: 100%; max-width: 720px; height: auto; aspect-ratio: 16 / 9; background: #000; border-radius: 10px; }
+.exercise-guide-missing, .exercise-guide-loading { margin: 0; color: var(--muted, #9aa99e); font-size: .9rem; line-height: 1.5; }
+@media (max-width: 620px) { .exercise-guide > summary { padding: 12px; } .exercise-guide-panel { padding: 0 12px 12px; } .exercise-guide-video { max-width: 100%; } }
+</style>
 </head>
 
 <body>
@@ -767,6 +779,11 @@
 
             const videoUrl = exercise.video_url || exercise.videoUrl || '';
 
+            // Match video to THIS exercise by actual DB id (not name).
+            const exerciseIdRaw = exercise.id ?? exercise.exerciseId ?? exercise.exercise_id ?? null;
+            const exerciseId = Number(exerciseIdRaw);
+            const hasExerciseId = Number.isInteger(exerciseId) && exerciseId > 0;
+
             const cues = cueSteps.length > 1
                 ? `<ol class="cue-list">${cueSteps.map(step => `<li>${esc(step)}</li>`).join('')}</ol>`
                 : cueSteps.length === 1
@@ -801,13 +818,71 @@
                         </details>
                     ` : ''}
 
-                    ${videoUrl ? `
-                        <a class="exercise-video" href="${esc(videoUrl)}" target="_blank" rel="noopener noreferrer">
-                            Watch demo &rarr;
-                        </a>
-                    ` : ''}
+                    ${renderExerciseGuide(exerciseId, hasExerciseId, videoUrl)}
                 </div>
             `;
+        }
+
+        // Optional per-exercise guide accordion ("Watch Exercise Guide"), collapsed by default.
+        function renderExerciseGuide(exerciseId, hasExerciseId, videoUrl) {
+            const hasVideo = !!videoUrl;
+            const needsResolve = !hasVideo && hasExerciseId;
+
+            const inner = hasVideo
+                ? `<video class="exercise-guide-video" controls preload="metadata" playsinline src="${esc(videoUrl)}"></video>`
+                : needsResolve
+                    ? `<p class="exercise-guide-loading">Checking for an exercise guide…</p>`
+                    : `<p class="exercise-guide-missing">No exercise guide video available for this exercise.</p>`;
+
+            return `
+                <details class="exercise-guide"
+                         data-exercise-id="${hasExerciseId ? exerciseId : ''}"
+                         data-video-url="${hasVideo ? esc(videoUrl) : ''}"
+                         data-needs-resolve="${needsResolve ? '1' : '0'}">
+                    <summary class="exercise-guide-summary">
+                        <span class="exercise-guide-play" aria-hidden="true">&#9654;</span>
+                        <span>Watch Exercise Guide</span>
+                    </summary>
+                    <div class="exercise-guide-panel">${inner}</div>
+                </details>
+            `;
+        }
+
+        function setGuideMissing(panel) {
+            if (!panel) return;
+            panel.innerHTML = `<p class="exercise-guide-missing">No exercise guide video available for this exercise.</p>`;
+        }
+
+        // Resolve video for exercises whose plan didn't include video_url — match by exercise ID, not name.
+        async function hydrateExerciseGuides(root) {
+            const scope = root || document;
+            const nodes = Array.from(scope.querySelectorAll('.exercise-guide[data-needs-resolve="1"]'));
+
+            await Promise.all(nodes.map(async node => {
+                const id = Number(node.getAttribute('data-exercise-id'));
+                const panel = node.querySelector('.exercise-guide-panel');
+                node.setAttribute('data-needs-resolve', '0');
+
+                if (!Number.isInteger(id) || id <= 0) { setGuideMissing(panel); return; }
+
+                try {
+                    const resp = await apiGet('/workouts/exercises/' + encodeURIComponent(id));
+                    const data = resp?.data || resp || {};
+                    const videoUrl = data.video_url || data.videoUrl || '';
+                    const returnedId = Number(data.id ?? data.exercise_id ?? id);
+
+                    // Only accept a video that belongs to THIS exercise id (reliable DB relationship).
+                    if (!videoUrl || (Number.isInteger(returnedId) && returnedId !== id)) {
+                        setGuideMissing(panel);
+                        return;
+                    }
+
+                    panel.innerHTML = `<video class="exercise-guide-video" controls preload="metadata" playsinline src="${esc(videoUrl)}"></video>`;
+                    node.setAttribute('data-video-url', videoUrl);
+                } catch (_) {
+                    setGuideMissing(panel);   // no video / fetch failed -> friendly fallback, exercise still works
+                }
+            }));
         }
 
         function renderRoutine(title, items) {
@@ -1050,6 +1125,9 @@
                             ${days.map(renderDayCard).join('')}
                         </div>
                     `;
+
+                    // Fill in guide videos for exercises whose video wasn't in the plan; match by exercise id.
+                    hydrateExerciseGuides($('planBox'));
 
                 } else {
 
@@ -1296,7 +1374,3 @@
   <script src="animations.js"></script>
 </body>
 </html>
-
-
-
-

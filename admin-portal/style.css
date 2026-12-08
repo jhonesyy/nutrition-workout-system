@@ -715,3 +715,68 @@ iframe {
   min-height: 46px;
   border-radius: 9px;
 }
+
+/* ============================================================
+   Admin Polish layer (additive; does not remove existing rules)
+   Professional SaaS ops console, responsive, a11y, motion safety.
+   Preserves all classes/IDs/JS contracts. No backend changes.
+   ============================================================ */
+:root {
+  --admin-tap-min: 44px;
+  --admin-safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Prevent page-level horizontal overflow; keep scroll inside containers. */
+html, body { overflow-x: hidden; }
+img, video, canvas, svg { max-width: 100%; }
+*, *::before, *::after { box-sizing: border-box; }
+
+/* Strong, consistent keyboard focus. */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--admin-green, #79bd45);
+  outline-offset: 2px;
+}
+
+/* Buttons/inputs: touch-friendly, readable. */
+.btn, button, .btn-primary, .btn-secondary,
+input[type="submit"], input[type="button"] { min-height: var(--admin-tap-min); }
+input, select, textarea { min-height: 40px; }
+
+/* Tables: scroll inside wrapper, not page. */
+.content-card { overflow-x: auto; }
+.content-card table { min-width: 620px; }
+.table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%; }
+
+@media (max-width: 900px) {
+  /* Mobile ops console: wrap grid all links visible + safe area + tap targets. */
+  .sidebar nav a { min-height: var(--admin-tap-min); }
+  .main-content { padding-bottom: calc(205px + var(--admin-safe-bottom)) !important; }
+  /* Stack forms on small screens. */
+  .form-row { flex-wrap: wrap; }
+}
+
+@media (max-width: 640px) {
+  /* Card alternative readability; prevent clipped content. */
+  .content-card { overflow-wrap: anywhere; }
+}
+
+/* Subtle, purposeful, reduced-motion-safe transitions only. */
+@media (prefers-reduced-motion: no-preference) {
+  .content-card, .stat-card, .kpi-card, .btn, button, .sidebar a {
+    transition: border-color .18s ease, background-color .18s ease, box-shadow .18s ease, transform .18s ease;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

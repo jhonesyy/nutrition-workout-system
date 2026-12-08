@@ -729,3 +729,157 @@ input,select,textarea { background:#0a120d; border-color:#2b3c30; border-radius:
   height: 20px;
   flex: 0 0 20px;
 }
+
+/* ============================================================
+   NutriFit Polish layer (additive; does not remove existing rules)
+   Member portal mobile-first hardening, a11y, motion safety.
+   Preserves all classes/IDs/JS contracts.
+   ============================================================ */
+:root {
+  --member-nav-height: 220px;   /* static clearance; no scroll-time JS measurement */
+  --member-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --member-tap-min: 48px;
+}
+
+/* Prevent accidental horizontal scrolling on narrow screens. */
+html, body { overflow-x: clip; }
+img, video, canvas, svg, table { max-width: 100%; }
+*, *::before, *::after { box-sizing: border-box; }
+
+/* Stronger, consistent keyboard focus (no layout shift). */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--accent, #b8f36c);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Comfortable tap targets for primary controls. */
+.btn,
+button,
+input[type="submit"],
+.main .btn { min-height: var(--member-tap-min); }
+
+/* Forms: readable, touch-friendly. */
+label { font-size: .85rem; font-weight: 600; color: var(--muted, #9aa99e); }
+input, select, textarea { min-height: 44px; }
+
+/* Tables: contained horizontal scroll, no page-level overflow. */
+.table-wrap, .table-scroll, table { max-width: 100%; }
+table { border-collapse: collapse; }
+.table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+
+@media (max-width: 900px) {
+  /* Harden existing bottom nav (wrap grid; ALL items visible; no scroll dock). */
+  .sidebar {
+    padding-bottom: calc(8px + var(--member-safe-bottom));
+  }
+  .sidebar a {
+    min-height: var(--member-tap-min);
+    font-size: 11px;
+    line-height: 1.2;
+  }
+
+  /* Clear the fixed bottom nav + safe area. */
+  .main {
+    padding-bottom: calc(var(--member-nav-height, 220px) + 20px) !important;
+  }
+
+  /* Keep Coach Ian FAB above the nav; never hide hit targets. */
+  .coach-ian-fab,
+  #coachIanMessengerBtn {
+    bottom: calc(var(--member-nav-height, 220px) + 12px) !important;
+    right: 14px;
+  }
+}
+
+/* Motion safety: honor reduced motion globally (additive to existing rules). */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .001ms !important;
+    scroll-behavior: auto !important;
+  }
+  [data-aos] { opacity: 1 !important; transform: none !important; }
+  .coach-ian-fab, #coachIanMessengerBtn { transition: none !important; }
+}
+
+
+/* ============================================================
+   NUTRIFIT NAV ROOT-CAUSE FIX (final layer; additive; no rewrites)
+   Fixes verified against repo source:
+   - Coach Ian FAB had NO position:fixed -> rendered in document flow
+     ("scattered"), right/bottom/z-index had no effect. Pin it.
+   - Conflicting breakpoints (max-width:800 vs 900) + nav overflow +
+     backdrop-filter on fixed nav + scroll-behavior:smooth + stray
+     will-change + broad transitions contributed to broken nav + lag.
+   - Preserve every JS contract/ID; no functionality removed.
+   ============================================================ */
+
+/* --- Coach Ian: single fixed, always-on-top FAB (not scattered) --- */
+.coach-ian-fab,
+#coachIanMessengerBtn {
+  position: fixed !important;
+  top: auto !important;
+  right: 14px !important;
+  left: auto !important;
+  bottom: calc(20px + env(safe-area-inset-bottom, 0px)) !important;
+  z-index: 999 !important;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  max-width: calc(100vw - 28px);
+  overflow-wrap: anywhere;
+  white-space: normal;
+  text-decoration: none;
+  touch-action: manipulation;
+}
+@media (max-width: 900px) {
+  .coach-ian-fab,
+  #coachIanMessengerBtn {
+    bottom: calc(var(--member-nav-height, 220px) + 12px + env(safe-area-inset-bottom, 0px)) !important;
+    right: 14px !important;
+  }
+}
+@media (max-width: 480px) {
+  .coach-ian-fab,
+  #coachIanMessengerBtn { padding: 10px 12px !important; }
+}
+
+/* --- Navigation: guarantee clickable, never trapped/covered --- */
+.sidebar { z-index: 100; }
+.sidebar a { position: relative; z-index: 1; pointer-events: auto; cursor: pointer; touch-action: manipulation; }
+.sidebar a.active { font-weight: 800; }
+@media (max-width: 900px) {
+  .app { overflow: visible; }
+  .sidebar {
+    position: fixed !important;
+    inset: auto 0 0 0 !important;
+    width: 100% !important;
+    height: auto !important;
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    overflow: visible !important;          /* nav itself never scrolls items off */
+    background-clip: padding-box;
+  }
+  .sidebar a { min-height: 48px !important; font-size: 11px !important; }
+  .main { padding-bottom: calc(var(--member-nav-height, 220px) + 20px + env(safe-area-inset-bottom, 0px)) !important; }
+}
+
+/* --- Scrolling performance: remove lag sources without changing layout --- */
+/* backdrop-filter on a large fixed/sticky bar forces per-scroll-frame repaint. */
+.sidebar { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; background: var(--sidebar, #090f0b) !important; }
+/* smooth scrolling causes lag on long mobile pages; keep native scroll. */
+html { scroll-behavior: auto !important; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto !important; } }
+/* Only hint compositing where we truly animate; drop global will-change. */
+[data-aos] { will-change: auto; }
+/* No transitions on layout-affecting props; keep tiny color feedback only. */
+.sidebar a { transition: color .15s ease, background-color .15s ease !important; }
+.coach-ian-fab, #coachIanMessengerBtn { transition: background-color .15s ease !important; }

@@ -1,4 +1,4 @@
-﻿/**
+/**
  * NutriFit AI Chat
  * Coach Mode and restricted System Mode.
  */
@@ -90,13 +90,20 @@ class AIChatAssistant {
         auto: 'Auto'
       };
 
-      const timeStr = responseTimeMs ? ` â€¢ ${responseTimeMs}ms` : '';
+      const timeStr = responseTimeMs ? ` \u2022 ${responseTimeMs}ms` : '';
 
       badge = `<div class="ai-badge">${providerNames[provider] || this.escapeHtml(provider)}${timeStr}</div>`;
     }
 
-    const safe = this.escapeHtml(text).replace(/\n/g, '<br>');
-    div.innerHTML = `${badge}<div class="ai-text">${safe}</div>`;
+    let body;
+    if (window.NutriFitMarkdown) {
+      body = (role === 'assistant')
+        ? window.NutriFitMarkdown.render(text)
+        : window.NutriFitMarkdown.escapeHtml(text).replace(/\n/g, '<br>');
+    } else {
+      body = this.escapeHtml(text).replace(/\n/g, '<br>');
+    }
+    div.innerHTML = `${badge}<div class="ai-text">${body}</div>`;
 
     this.messagesContainer.appendChild(div);
     this.scrollToBottom();
@@ -147,11 +154,10 @@ class AIChatAssistant {
           cloudflare: 'Cloudflare Workers AI'
         };
 
-        const badge =
-          `<div class="ai-badge">${providerNames[res.provider] || this.escapeHtml(res.provider || '')} â€¢ ${res.responseTimeMs || 'â€”'}ms</div>`;
+        const badge = `<div class="ai-badge">${providerNames[res.provider] || this.escapeHtml(res.provider || '')} \u2022 ${res.responseTimeMs || 0}ms</div>`;
 
         bubble.innerHTML =
-          `${badge}<div class="ai-text">${this.escapeHtml(res.response || '').replace(/\n/g, '<br>')}</div>`;
+          `${badge}<div class="ai-text">${(window.NutriFitMarkdown ? window.NutriFitMarkdown.render(res.response || '') : this.escapeHtml(res.response || '').replace(/\n/g, '<br>'))}</div>`;
       } else {
         bubble.innerHTML =
           `<div class="ai-badge">Error</div><div class="ai-text error-text">${this.escapeHtml(res.error || 'Failed')}</div>`;

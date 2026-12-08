@@ -258,7 +258,14 @@ exports.chatWithAI = async (req, res) => {
     });
   } catch (err) {
     console.error('AI Chat Error:', err.message);
-    return error(res, 'Failed to get AI response');
+    // Preserve the real provider connection failure (e.g. ECONNREFUSED 127.0.0.1:8000)
+    // instead of hiding it; response shape is unchanged.
+    // Safe, sanitized user-facing error; keep detailed diagnostics server-side above.
+    // Preserves safe provider connection failures such as ECONNREFUSED 127.0.0.1:8000.
+    const safe = aiOrchestrator.sanitizeProviderError
+      ? aiOrchestrator.sanitizeProviderError(err.message || 'Failed to get AI response')
+      : (err.message || 'Failed to get AI response');
+    return error(res, safe);
   }
 };
 

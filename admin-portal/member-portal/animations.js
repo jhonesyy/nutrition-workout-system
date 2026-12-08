@@ -71,16 +71,25 @@
       prepareAosCards(document);
 
       window.AOS.init({
-        duration: reducedMotion ? 0 : 650,
-        once: false,
+        duration: reducedMotion ? 0 : 550,
+        once: true,                 // avoid repeat scroll animation; keep dynamic refresh
         offset: 40,
         easing: 'ease-out-cubic',
         disable: reducedMotion
       });
 
-      window.AOS.refreshHard();
+      window.AOS.refresh();
 
       // Detect workout cards inserted after API responses.
+      let refreshTimer = null;
+      const scheduleRefresh = function () {
+        if (refreshTimer) return;
+        refreshTimer = setTimeout(function () {
+          refreshTimer = null;
+          if (window.AOS) window.AOS.refresh();   // debounced; only refresh layout once per batch
+        }, 80);
+      };
+
       const cardObserver = new MutationObserver(function (mutations) {
         let addedCards = false;
 
@@ -102,9 +111,7 @@
           });
         });
 
-        if (addedCards) {
-          window.AOS.refreshHard();
-        }
+        if (addedCards) scheduleRefresh();
       });
 
       cardObserver.observe(document.querySelector('.main') || document.body, {
@@ -234,7 +241,7 @@
     mountLottie: mountLottie,
     animateCounter: animateCounter,
     refresh: function () {
-      if (window.AOS) window.AOS.refreshHard();
+      if (window.AOS) window.AOS.refresh();
     }
   };
 

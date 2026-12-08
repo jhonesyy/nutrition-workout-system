@@ -32,12 +32,19 @@ class AIChatAssistant {
     let badge = '';
     if (role === 'assistant' && provider) {
       const providerNames = { custom: 'Custom AI', groq: 'Groq', cloudflare: 'Cloudflare Workers AI' };
-      const timeStr = responseTimeMs ? ` • ${responseTimeMs}ms` : '';
-      badge = `<div class="ai-badge">${providerNames[provider] || provider}${timeStr}</div>`;
+      const timeStr = responseTimeMs ? ` \u2022 ${responseTimeMs}ms` : '';
+      badge = `<div class="ai-badge">${providerNames[provider] || this.escapeHtml(provider || '')}${timeStr}</div>`;
     }
 
-    // Basic markdown-like newline handling
-    div.innerHTML = `${badge}<div class="ai-text">${text.replace(/\n/g, '<br>')}</div>`;
+    let body;
+    if (window.NutriFitMarkdown) {
+      body = (role === 'assistant')
+        ? window.NutriFitMarkdown.render(text)
+        : window.NutriFitMarkdown.escapeHtml(text).replace(/\n/g, '<br>');
+    } else {
+      body = this.escapeHtml(text).replace(/\n/g, '<br>');
+    }
+    div.innerHTML = `${badge}<div class="ai-text">${body}</div>`;
     this.messagesContainer.appendChild(div);
     this.scrollToBottom();
   }
@@ -53,16 +60,25 @@ class AIChatAssistant {
       
       if (res.success) {
         const providerNames = { custom: 'Custom AI', groq: 'Groq', cloudflare: 'Cloudflare Workers AI' };
-        const badge = `<div class="ai-badge">${providerNames[res.provider]} • ${res.responseTimeMs}ms</div>`;
-        bubble.innerHTML = `${badge}<div class="ai-text">${res.response.replace(/\n/g, '<br>')}</div>`;
+        const badge = `<div class="ai-badge">${providerNames[res.provider] || this.escapeHtml(res.provider || '')} \u2022 ${res.responseTimeMs || 0}ms</div>`;
+        bubble.innerHTML = `${badge}<div class="ai-text">${(window.NutriFitMarkdown ? window.NutriFitMarkdown.render(res.response || '') : this.escapeHtml(res.response || '').replace(/\n/g, '<br>'))}</div>`;
       } else {
-        bubble.innerHTML = `<div class="ai-badge" style="background:#ffebee; color:#c62828;">Error</div><div class="ai-text error-text">${res.error || 'Failed to generate response'}</div>`;
+        bubble.innerHTML = `<div class="ai-badge" style="background:#ffebee; color:#c62828;">Error</div><div class="ai-text error-text">${this.escapeHtml(res.error || 'Failed to generate response')}</div>`;
       }
       wrapper.appendChild(bubble);
     });
 
     this.messagesContainer.appendChild(wrapper);
     this.scrollToBottom();
+  }
+
+  escapeHtml(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
   }
 
   scrollToBottom() {
@@ -122,15 +138,18 @@ class AIChatAssistant {
         throw new Error(data.message || 'Failed to get AI response');
       }
 
+      // Backend always returns { success, message, data: {...} }. Unwrap the payload.
+      const responsePayload = (data && data.data !== undefined) ? data.data : data;
+
       // 5. Save conversation ID for continuity
-      this.conversationId = data.conversation_id;
+      this.conversationId = responsePayload.conversation_id || null;
 
       // 6. Render response(s)
       if (isCompare) {
-        this.appendComparisonResults(data.results);
+        // results is always an array; guard against malformed payloads.
+        this.appendComparisonResults(Array.isArray(responsePayload.results) ? responsePayload.results : []);
       } else {
-        // The backend now returns 'provider' and we can optionally track responseTimeMs if added to the chat response
-        this.appendMessage('assistant', data.response, data.provider, data.responseTimeMs || null);
+        this.appendMessage('assistant', responsePayload.response || 'No response.', responsePayload.provider || null, responsePayload.responseTimeMs || null);
       }
 
     } catch (error) {

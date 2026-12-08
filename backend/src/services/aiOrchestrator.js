@@ -240,6 +240,19 @@ function buildPersonaSystemPrompt(userContext = {}) {
 // RESPONSE VALIDATION
 // ============================================================
 
+// Sanitize provider error text before returning to clients; keep raw diagnostics server-side.
+// Preserve safe connection-failure info such as ECONNREFUSED 127.0.0.1:8000.
+function sanitizeProviderError(message) {
+  let s = String(message == null ? '' : message);
+  s = s.split('\n')[0];                                   // drop stack/extra lines
+  if (s.length > 300) s = s.slice(0, 300);                // cap length
+  s = s.replace(/(https?:\/\/)([^/@:\s]+):([^/@\s]+)@/gi, '$1***:***@');  // redact URL creds
+  s = s.replace(/Bearer\s+\S+/gi, 'Bearer ***');          // redact bearer tokens
+  s = s.replace(/(api[_-]?key|apikey|token|secret|password|authorization)\s*[=:]\s*\S+/gi, '$1=***');
+  s = s.replace(/(api[_-]?key|apikey|token|secret|password)\s*["'']?\s*[:=]\s*["'']?[A-Za-z0-9._\-]+/gi, '$1=***');
+  s = s.trim();
+  return s || 'Provider error.';
+}
 function validateResponse(response) {
   if (typeof response !== 'string') {
     return {
@@ -474,7 +487,7 @@ async function executeCustomAI(message, history, userContext = {}) {
         error.message ||
         'Custom AI request failed.';
 
-      errors.push(`${endpointLabel}: ${reason}`);
+      errors.push(`${endpointLabel}: ${sanitizeProviderError(reason)}`);
 
       console.error(
         `[Custom AI ${endpointLabel} Error]: ${reason}`
@@ -749,6 +762,10 @@ async function routeAIRequest(
     `[AI] Provider order: ${providersToTry.join(' → ')}`
   );
 
+  // Collect real provider failures (e.g. custom provider ECONNREFUSED 127.0.0.1:8000)
+  // without changing response shape; fallback order is unchanged.
+  const providerFailures = [];
+
   for (const provider of providersToTry) {
     const result = await executeProvider(
       provider,
@@ -765,16 +782,20 @@ async function routeAIRequest(
       return result;
     }
 
+    const providerError = result?.error || 'Unknown error';
+    providerFailures.push(`${provider}: ${sanitizeProviderError(providerError)}`);
+
     console.warn(
-      `[AI Fallback] ${provider} failed: ${
-        result?.error || 'Unknown error'
-      }`
+      `[AI Fallback] ${provider} failed: ${providerError}`
     );
   }
 
   return {
     success: false,
-    error: 'All AI providers are currently unavailable. Please try again later.'
+    error:
+      'All AI providers are currently unavailable. Please try again later.' +
+      (providerFailures.length ? ` Provider failures: ${providerFailures.join(' | ')}` : ''),
+    providerFailures
   };
 }
 
@@ -793,15 +814,20 @@ async function compareProviders(message, history, userContext = {}) {
     )
   );
 
-  return results.map((result, index) =>
-    result.status === 'fulfilled'
-      ? result.value
-      : {
-          provider: enabledProviders[index],
-          success: false,
-          error: result.reason?.message || 'Unknown error'
-        }
-  );
+  return results.map((result, index) => {
+    if (result.status !== 'fulfilled') {
+      return {
+        provider: enabledProviders[index],
+        success: false,
+        error: sanitizeProviderError(result.reason?.message || 'Unknown error')
+      };
+    }
+    const v = result.value || {};
+    // Keep success payloads intact; sanitize provider error text before returning.
+    return v.success === false
+      ? { ...v, error: sanitizeProviderError(v.error || 'Unknown error') }
+      : v;
+  });
 }
 
 // ============================================================
@@ -1116,7 +1142,7 @@ async function routeSystemAIRequest(
 
   return {
     success: false,
-    error: lastResult?.error || 'All enabled System Mode providers failed.'
+    error: sanitizeProviderError(lastResult?.error || 'All enabled System Mode providers failed.')
   };
 }
 
@@ -1126,6 +1152,7 @@ async function routeSystemAIRequest(
 module.exports = {
   routeAIRequest,
   routeSystemAIRequest,
+  sanitizeProviderError,
   compareProviders,
   getMetrics,
   getConfig,
