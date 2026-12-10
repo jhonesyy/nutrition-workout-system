@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -15,8 +15,15 @@
         <form id="profileForm">
           <div class="form-row">
             <div>
+              <label>Birthday</label>
+              <input type="date" id="date_of_birth" />
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div>
               <label>Age</label>
-              <input type="number" id="age" min="10" max="120" />
+              <input type="number" id="age" min="10" max="120" readonly />
             </div>
             <div>
               <label>Sex</label>
@@ -73,6 +80,31 @@
   <script>
     bootShell('profile.html');
 
+    function calculateAge(dateString) {
+      if (!dateString) return '';
+
+      const parts = dateString.split('-').map(Number);
+      if (parts.length !== 3 || parts.some(Number.isNaN)) return '';
+
+      const [year, month, day] = parts;
+      const today = new Date();
+
+      let age = today.getFullYear() - year;
+
+      if (
+        today.getMonth() + 1 < month ||
+        (today.getMonth() + 1 === month && today.getDate() < day)
+      ) {
+        age--;
+      }
+
+      return age >= 0 ? age : '';
+    }
+
+    document.getElementById('date_of_birth').addEventListener('change', function () {
+      document.getElementById('age').value = calculateAge(this.value);
+    });
+
     function setAllergens(arr) {
       document.getElementById('allergens').value = Array.isArray(arr) ? arr.join(', ') : '';
     }
@@ -91,7 +123,13 @@
         const responseData = data?.data || data;
         const p = responseData?.profile || responseData || {}; 
         
-        document.getElementById('age').value = p.age ?? '';
+        document.getElementById('date_of_birth').value =
+          p.date_of_birth ? String(p.date_of_birth).slice(0, 10) : '';
+
+        document.getElementById('age').value =
+          p.date_of_birth
+            ? calculateAge(String(p.date_of_birth).slice(0, 10))
+            : (p.age ?? '');
         
         // SAFE toLowerCase: Check if p.sex exists and is a string first
         document.getElementById('sex').value = (p.sex && typeof p.sex === 'string') 
@@ -137,6 +175,7 @@
       
       try {
         await apiPut('/users/profile', {
+          date_of_birth: document.getElementById('date_of_birth').value || null,
           age: Number(document.getElementById('age').value) || null,
           sex: document.getElementById('sex').value || null,
           height_cm: Number(document.getElementById('height_cm').value) || null,
@@ -178,5 +217,7 @@
   <script src="animations.js"></script>
 </body>
 </html>
+
+
 
 

@@ -1,4 +1,4 @@
-const pool = require('../../config/db');
+﻿const pool = require('../../config/db');
 const bcrypt = require('bcrypt');
 
 const SALT_ROUNDS = 10;
@@ -37,7 +37,11 @@ const getProfile = async (userId) => {
        u.role,
        u.created_at,
 
-       p.age,
+       COALESCE(
+         EXTRACT(YEAR FROM AGE(CURRENT_DATE, p.date_of_birth))::int,
+         p.age
+       ) AS age,
+       p.date_of_birth,
        p.sex,
        p.height_cm,
        p.weight_kg,
@@ -72,6 +76,7 @@ const getProfile = async (userId) => {
 const upsertProfile = async (userId, data) => {
   const {
     age,
+    date_of_birth,
     sex,
     height_cm,
     weight_kg,
@@ -212,9 +217,11 @@ const upsertProfile = async (userId, data) => {
          food_preferences_notes =
            COALESCE($16, food_preferences_notes),
 
+         date_of_birth = COALESCE($17, date_of_birth),
+
          updated_at = CURRENT_TIMESTAMP
 
-       WHERE user_id = $17
+       WHERE user_id = $18
        RETURNING *`,
       [
         age,
@@ -233,6 +240,7 @@ const upsertProfile = async (userId, data) => {
         mealFrequency,
         foodBudget,
         food_preferences_notes,
+        date_of_birth,
         userId
       ]
     );
@@ -259,7 +267,8 @@ const upsertProfile = async (userId, data) => {
        food_spice_preference,
        usual_meal_frequency,
        food_budget_per_day,
-       food_preferences_notes
+       food_preferences_notes,
+       date_of_birth
      )
      VALUES (
        $1, $2, $3, $4, $5, COALESCE($6, 1.2),
@@ -268,7 +277,7 @@ const upsertProfile = async (userId, data) => {
        COALESCE($11, '{}'),
        COALESCE($12, '{}'),
        COALESCE($13, '{}'),
-       $14, $15, $16, $17
+       $14, $15, $16, $17, $18
      )
      RETURNING *`,
     [
@@ -288,7 +297,8 @@ const upsertProfile = async (userId, data) => {
       normalizedSpicePreference,
       mealFrequency,
       foodBudget,
-      food_preferences_notes
+      food_preferences_notes,
+      date_of_birth
     ]
   );
 
@@ -607,3 +617,4 @@ module.exports = {
   createStaffUser,
   setActiveStatus
 };
+

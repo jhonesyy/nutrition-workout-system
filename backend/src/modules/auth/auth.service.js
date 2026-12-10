@@ -1,4 +1,4 @@
-const pool = require('../../config/db');
+﻿const pool = require('../../config/db');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 
@@ -8,7 +8,37 @@ const normalizeEmail = (email) => {
   return String(email || '').trim().toLowerCase();
 };
 
-const registerUser = async ({ email, password, full_name }) => {
+const registerUser = async ({ email, password, full_name, date_of_birth }) => {
+  if (
+    typeof date_of_birth !== 'string' ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(date_of_birth)
+  ) {
+    throw new Error('A valid date of birth is required');
+  }
+
+  const parsedDob = new Date(`${date_of_birth}T00:00:00.000Z`);
+
+  if (
+    Number.isNaN(parsedDob.getTime()) ||
+    parsedDob.toISOString().slice(0, 10) !== date_of_birth
+  ) {
+    throw new Error('Invalid date of birth');
+  }
+
+  const [birthYear, birthMonth, birthDay] = date_of_birth.split('-').map(Number);
+  const today = new Date();
+  let calculatedAge = today.getFullYear() - birthYear;
+
+  if (
+    today.getMonth() + 1 < birthMonth ||
+    (today.getMonth() + 1 === birthMonth && today.getDate() < birthDay)
+  ) {
+    calculatedAge--;
+  }
+
+  if (calculatedAge < 13 || calculatedAge > 120) {
+    throw new Error('You must be at least 13 years old to register');
+  }
   const normalizedEmail = normalizeEmail(email);
   const normalizedFullName = String(full_name || '').trim();
 
@@ -54,8 +84,9 @@ const registerUser = async ({ email, password, full_name }) => {
     const user = result.rows[0];
 
     await client.query(
-      'INSERT INTO user_profiles (user_id) VALUES ($1)',
-      [user.id]
+      `INSERT INTO user_profiles (user_id, date_of_birth, age)
+       VALUES ($1, $2, $3)`,
+      [user.id, date_of_birth, calculatedAge]
     );
 
     await client.query(

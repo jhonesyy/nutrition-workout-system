@@ -3,17 +3,17 @@ const { success, created, badRequest, unauthorized, error } = require('../../uti
 
 const register = async (req, res) => {
   try {
-    const { email, password, full_name } = req.body;
+    const { email, password, full_name, date_of_birth } = req.body;
 
-    if (!email || !password || !full_name) {
-      return badRequest(res, 'Email, password, and full name are required');
+    if (!email || !password || !full_name || !date_of_birth) {
+      return badRequest(res, 'Email, password, full name, and date of birth are required');
     }
 
     if (password.length < 8) {
       return badRequest(res, 'Password must be at least 8 characters');
     }
 
-    const user = await authService.registerUser({ email, password, full_name });
+    const user = await authService.registerUser({ email, password, full_name, date_of_birth });
 
     return created(res, { user }, 'User registered successfully');
   } catch (err) {
